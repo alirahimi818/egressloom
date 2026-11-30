@@ -1,0 +1,44 @@
+# Build outputs, dependency trees and disposable research environments
+target/
+**/.lab/
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.profraw
+*.profdata
+/coverage/
+
+# Local runs and credentials; exclude local agent profiles
+/local/
+/evaluation/**/*.jsonl
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+*.sqlite*
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Machine-specific editor state
+.DS_Store
+.idea/
+.vscode/
+.cursor/*
+
+.codex/*
+
+
+# Private workspace and generated reports
+/archive/
+/PLAN.md
+/panel/results.js
+/evaluation/*
+!/evaluation/client/
+!/evaluation/deployment/
