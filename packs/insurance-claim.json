@@ -1,0 +1,2 @@
+{"id":"insurance-claim","group":"industry","en":"Insurance · claim references","de":"Versicherung · Schadennummer","pattern":"\\bCLM-[0-9]{4}-[0-9]{6}\\b","cases":[
+["Claim CLM-2026-001234 was denied",["CLM-2026-001234"]],["{\"claim\":\"CLM-2025-000020\"}",["CLM-2025-000020"]],["CLM/2025/000020",["CLM/2025/000020"]],["CLM-2026 is the template",null],["No claims found",null]]}

@@ -1,0 +1,2 @@
+{"id":"de-postal","group":"country","en":"Germany · postal locations","de":"Deutschland · Postorte","pattern":"\\b[0-9]{5} [A-ZÄÖÜ][a-zäöüß]+\\b","cases":[
+["Shipping destination: 10115 Berlin",["10115 Berlin"]],["Address: 80331 München",["80331 München"]],["delivery: 60311 Frankfurt am Main",["60311 Frankfurt am Main"]],["elapsed=12345 ms",null],["54321 Requests",null]]}
