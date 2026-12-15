@@ -1,0 +1,22 @@
+# EgressLoom offline preview · S1
+
+Synthetic inputs only. This unsigned local transformation tool never routes traffic. Use the build matching your OS and architecture. From the unpacked directory:
+
+    ./egressloom-offline self-test
+    ./egressloom-offline inspect < request.json
+    ./egressloom-offline inspect --policy approval.json < request.json
+    ./egressloom-offline inspect --policy deny.json < request.json
+
+Self-test checks masking, bytewise trusted display and rejection. Inspect emits one JSON document with fresh opaque tokens. The last two examples intentionally return 4 and 3 with empty stdout. No installation, model, account, Python, Rust toolchain or server is needed to run the binary.
+
+## Policy and limits
+
+Use a nonempty JSON object. The built-in modules are base-email and de-plate. Omitted modules still mask. Decisions in descending priority: deny, ask, mask, allow. Ask blocks because there is no approval UI. Explicit allow can expose originals. Unknown keys, duplicate keys and invalid options fail closed. Exit codes: 0 success, 1 output error, 2 configuration/usage, 3 policy denial, 4 pending approval, 5 inspection error or limit.
+
+One UTF-8 JSON request per invocation, 64 KiB maximum input and serialized output. Only the lab subset of Chat and Responses fields is accepted. No arbitrary tools, images, files or complete provider protocol. The regex packs have known misses including partial international emails and lowercase plates. Do not rely on this preview for personal data.
+
+## Restoration boundary
+
+The Rust library returns a new in-memory vault with each successful document. Keep it with that request only. Feed each trusted, non-executable display its own stream; never use this API for commands, tool arguments, URLs or untrusted consumers. Drop streams and the vault on completion, cancellation or error. Stored mapping values are zeroized on drop, not every copy of input or display text. No durable storage or cross-process recovery. The CLI discards the vault immediately; self-test exercises restoration internally.
+
+Limits: 1,024 mappings, 64 KiB of original values per vault, 1 MiB input and output per stream. Unknown tokens stay literal. Identity binding, expiry timers and provider event sequencing belong to future runtime work.
