@@ -4,7 +4,8 @@ pub mod core;
 pub mod engine;
 
 // Preserve existing callers while keeping implementations in their own modules.
-pub use adapters::decode;
+pub use adapters::{chat, decode};
+pub use adapters::chat::stream as sse;
 pub(crate) use core::policy;
 pub use core::policy::{inspect, Action, Denial, Detector, FindingSet, ReleasedText};
 pub use core::{detectors, vault};
