@@ -2,6 +2,7 @@
 pub mod chat;
 pub mod decode;
 mod document;
+pub mod responses;
 
 pub use document::protect;
 pub(crate) use document::transform;
