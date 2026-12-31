@@ -97,7 +97,7 @@ fn generated_matrix() {
     let mut total = 0;
     for round in rounds {
         let cases = match &replay {
-            Some(id) if id.starts_with("v2:") => vec![id.clone()],
+            Some(id) if id.starts_with("v2:") || id.starts_with("v3:") => vec![id.clone()],
             Some(_) => vec![],
             None => profiles.cases(seed, round),
         };
@@ -111,7 +111,10 @@ fn generated_matrix() {
             check(&id, route, profiles.build(&id), engine, &token);
             total += 1;
         }
-        if replay.as_ref().is_some_and(|s| s.starts_with("v2:")) {
+        if replay
+            .as_ref()
+            .is_some_and(|s| s.starts_with("v2:") || s.starts_with("v3:"))
+        {
             continue;
         }
         let prefix = format!("v1:{seed:016x}:{round}");
@@ -201,5 +204,26 @@ fn archived_v1_request_still_replays() {
     assert_eq!(
         format!("{:x}", Sha256::digest(p.request.to_string().as_bytes())),
         "195695ae03f43653f7ea42720485925855979db9ae8ea53e052721fc60bd81cb"
+    );
+}
+
+#[test]
+fn legacy_profiles_replay_without_iban_and_v3_adds_one_mask() {
+    let profiles = profiles::Profiles::load();
+    let key = "00000000000000ab:0:pl+de:DE:finance:1024";
+    let legacy = profiles.build(&format!("v2:{key}:input"));
+    assert_eq!(legacy.expected.matches("<masked>").count(), 5);
+    let current = profiles.build(&format!("v3:{key}:input"));
+    assert_eq!(current.expected.matches("<masked>").count(), 6);
+    assert!(current.original.to_ascii_uppercase().contains("DE00"));
+    assert!(current.original == profiles.build(&format!("v3:{key}:chat")).original);
+}
+
+#[test]
+fn archived_v2_request_still_replays() {
+    let p = profiles::Profiles::load().build("v2:97456c8ea1c5f3ce:0:fr+fr:FI:finance:8192:chat");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(p.request.to_string().as_bytes())),
+        "ba8da087723d264b9ddeb5bfee1043160efa32699a1c1b589288528ca2585a98"
     );
 }

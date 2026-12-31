@@ -49,3 +49,16 @@ pub fn sample(id: &str, rng: &mut Choices) -> String {
         _ => panic!("missing synthetic generator for {id}"),
     }
 }
+
+// Keep v1's compact sample generator unchanged for historical replay.
+pub fn german_iban(rng: &mut Choices) -> String {
+    let sep = rng.pick(&["", " ", "-", "\u{a0}", "\u{202f}", "\t"]);
+    let mut value = rng.pick(&["DE00", "de00", "De00"]).to_owned();
+    for _ in 0..4 {
+        value.push_str(sep);
+        value.push_str(&format!("{:04}", rng.below(10000)));
+    }
+    value.push_str(sep);
+    value.push_str(&format!("{:02}", rng.below(100)));
+    value
+}

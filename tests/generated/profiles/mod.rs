@@ -34,7 +34,7 @@ impl Profiles {
     }
 
     pub fn cases(&self, seed: u64, round: usize) -> Vec<String> {
-        let prefix = format!("v2:{seed:016x}:{round}");
+        let prefix = format!("v3:{seed:016x}:{round}");
         let mut rng = Choices::new(derive(&prefix));
         let mut languages: Vec<_> = self.languages.keys().collect();
         let mut countries: Vec<_> = self.countries.keys().collect();
@@ -69,7 +69,8 @@ impl Profiles {
     pub fn build(&self, id: &str) -> prompt::Prompt {
         let (key, route) = id.rsplit_once(':').unwrap();
         let fields: Vec<_> = key.split(':').collect();
-        let ["v2", _, _, pair, country, domain, bytes] = fields.as_slice() else {
+        let [version @ ("v2" | "v3"), _, _, pair, country, domain, bytes] = fields.as_slice()
+        else {
             panic!("invalid profile ID")
         };
         let size = bytes.parse::<usize>().unwrap();
@@ -94,13 +95,16 @@ impl Profiles {
             "health" => "base-email",
             _ => unreachable!(),
         };
-        let ids = [
+        let mut ids = vec![
             focus,
             "base-email",
             "finance-card",
             "automotive-vin",
             "de-plate",
         ];
+        if *version == "v3" {
+            ids.insert(if *domain == "finance" { 0 } else { 1 }, "finance-iban");
+        }
         let mut pending = 0;
         while original.len() < target || row < 2 || (route != "clean" && pending < ids.len()) {
             let words = languages[row % 2];
@@ -121,9 +125,14 @@ impl Profiles {
                 && pending < ids.len()
                 && original.len() >= target * pending / ids.len()
             {
-                let secret = sample(ids[pending], &mut rng);
+                let secret = if ids[pending] == "finance-iban" {
+                    super::entities::german_iban(&mut rng)
+                } else {
+                    sample(ids[pending], &mut rng)
+                };
                 if pending == 0 {
-                    split = original.len() + 1 + rng.below(secret.len() - 1);
+                    let cut = 1 + rng.below(secret.chars().count() - 1);
+                    split = original.len() + secret.char_indices().nth(cut).unwrap().0;
                 }
                 original.push_str(&secret);
                 expected.push_str("<masked>");
