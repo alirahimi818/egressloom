@@ -3,6 +3,8 @@ use crate::{adapters, decode, detectors::PackDetector, policy, vault::Vault, Den
 
 pub use super::registry::DEFAULT_POLICY;
 use super::registry::{self, Rule};
+use super::schema::Field;
+pub use super::schema::RecordSchema;
 use super::ReleasedDocument;
 
 pub struct Engine {
@@ -18,10 +20,32 @@ impl Engine {
 
     /// The caller must drop this request's vault on completion or cancellation.
     pub fn process(&self, input: &str) -> Result<(ReleasedDocument, Vault), Denial> {
+        self.inspect(input, None)
+    }
+
+    /// Inspect a record against a separately supplied, trusted schema.
+    pub fn process_record(
+        &self,
+        input: &str,
+        schema: &RecordSchema,
+    ) -> Result<(ReleasedDocument, Vault), Denial> {
+        self.inspect(input, Some(schema))
+    }
+
+    fn inspect(
+        &self,
+        input: &str,
+        schema: Option<&RecordSchema>,
+    ) -> Result<(ReleasedDocument, Vault), Denial> {
         let decoded = decode::parse(input)?;
         let mut vault = Vault::new();
         let mut pending = false;
-        let output = adapters::transform(decoded, &mut |parts, structural| {
+        let mut rewrite = |parts: &[&str], structural: bool, field: Field| {
+            match field {
+                Field::Deny => return Err(Denial::Policy),
+                Field::Ask => pending = true,
+                _ => (),
+            }
             let text = parts.concat();
             let mut masks = Vec::new();
             for (detector, rule) in &self.rules {
@@ -37,8 +61,23 @@ impl Engine {
                     Rule::Allow => (),
                 }
             }
+            // A whole-field mask supersedes narrower matches, never a denial.
+            if matches!(field, Field::Mask) && !text.is_empty() {
+                masks.clear();
+                masks.push(0..text.len());
+            }
             policy::rewrite(parts, &text, masks, |original| vault.issue(original))
-        })?;
+        };
+        let output = match schema {
+            None => adapters::transform(decoded, &mut |parts, structural| {
+                rewrite(parts, structural, Field::Scan)
+            })?,
+            Some(schema) => schema.transform(decoded, |text, field| {
+                rewrite(&[text], false, field)?
+                    .pop()
+                    .ok_or(Denial::Incomplete)
+            })?,
+        };
         // Never publish partial results. A later hard denial wins over ask.
         if pending {
             return Err(Denial::ApprovalRequired);

@@ -3,6 +3,7 @@ use crate::{adapters, decode, Action, Denial, Detector};
 pub mod catalog;
 pub mod offline;
 mod registry;
+mod schema;
 /// Only constructed after the complete document passes inspection.
 /// The caller still owns destination and transport policy.
 pub struct ReleasedDocument(serde_json::Value);
