@@ -126,3 +126,7 @@ test-upgrade-alpha: ## Rehearse rollback from the current build to pinned alpha.
 test-clients: ## Rehearse Codex and OpenCode HTTPS probes outside the checkout
 	$(CARGO) build --locked --example client
 	python3 evaluation/client/portable.py "$(OUT)/debug/examples/client"
+
+.PHONY: test-clients-linux
+test-clients-linux: ## Build fresh Linux fixtures and run without external networking
+	sh evaluation/client/linux/test.sh
