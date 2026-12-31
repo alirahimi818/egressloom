@@ -1,2 +1,0 @@
-{"id":"health-mrn","group":"industry","en":"Healthcare · patient references","de":"Gesundheit · Patientenkennung","pattern":"(?i)\\bMRN[-: ]+[0-9]{6,9}\\b","cases":[
-["Patient MRN-000123 follow-up scheduled",["MRN-000123"]],["Tool result: mrn: 12345678, ward B",["mrn: 12345678"]],["MRN: 123456 / MRN: 223344",["MRN: 123456","MRN: 223344"]],["MRN field is optional",null],["ticket: 12345678",null]]}

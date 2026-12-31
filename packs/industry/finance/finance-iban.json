@@ -1,2 +1,2 @@
-{"id":"finance-iban","group":"industry","en":"Finance · German IBAN format","de":"Finanzen · deutsches IBAN-Format","pattern":"\\bDE[0-9]{2}(?: ?[0-9]{4}){4} ?[0-9]{2}\\b","cases":[
+{"id":"finance-iban","group":"industry","entity":"iban","countries":["DE"],"industries":["finance"],"en":"Finance · German IBAN format","de":"Finanzen · deutsches IBAN-Format","pattern":"\\bDE[0-9]{2}(?: ?[0-9]{4}){4} ?[0-9]{2}\\b","cases":[
 ["Transfer DE00 1234 5678 9012 3456 78 declined",["DE00 1234 5678 9012 3456 78"]],["iban=DE00000000000000000000",["DE00000000000000000000"]],["DE00-0000-0000-0000-0000-00",["DE00-0000-0000-0000-0000-00"]],["DE 1000",null],["currency=EUR",null]]}

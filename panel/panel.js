@@ -1,10 +1,10 @@
 const copy = {
   en: ['Coverage lab','Synthetic test cases only. These switches do not filter live traffic.',
     'General','Countries','Industries','Enable all','Disable all','positive cases passed',
-    'negative cases flagged','Restore defaults','Local preview · no telemetry','off','Language'],
+    'negative cases flagged','Restore defaults','Local preview · no telemetry','off','Language','Offline CLI','Lab only'],
   de: ['Abdeckung testen','Nur synthetische Testfälle. Diese Schalter filtern keinen Live-Datenverkehr.',
     'Allgemein','Länder','Branchen','Alle aktivieren','Alle deaktivieren','positive Fälle bestanden',
-    'negative Fälle gemeldet','Standard wiederherstellen','Lokale Vorschau · keine Telemetrie','aus','Sprache']
+    'negative Fälle gemeldet','Standard wiederherstellen','Lokale Vorschau · keine Telemetrie','aus','Sprache','Offline-CLI','Nur Labor']
 };
 const byId = id => document.getElementById(id);
 let settings = {};
@@ -49,8 +49,8 @@ function render() {
       input.id='pack-'+r.id;
       input.checked=enabled.has(r.id);
       input.onchange=()=>{input.checked?enabled.add(r.id):enabled.delete(r.id); render();};
-      row.querySelector('label').append(r[language]);
-      row.querySelector('small').textContent=(input.checked?percent([r]):t[11])+' · '+hits([r])+'/'+r.total;
+      row.querySelector('label').append(r[language]+' · '+t[r.offline?13:14]);
+      row.querySelector('small').textContent=(input.checked?percent([r]):t[11])+' · '+hits([r])+'/'+r.total+(input.checked?' · '+r.alarms+'/'+r.negative+' '+t[8]:'');
       section.append(row);
     }
     main.append(section);

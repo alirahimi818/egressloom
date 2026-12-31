@@ -1,10 +1,8 @@
-use crate::{decode, detectors::Pattern, Denial};
+use crate::{decode, detectors::PackDetector, Denial};
 
-pub const DEFAULT_POLICY: &str = r#"{"base-email":"mask","de-plate":"mask"}"#;
-const PACKS: [&str; 2] = [
-    include_str!("../../packs/base-email.json"),
-    include_str!("../../packs/de-plate.json"),
-];
+pub const DEFAULT_POLICY: &str =
+    r#"{"base-email":"mask","de-plate":"mask","finance-card":"mask","automotive-vin":"mask"}"#;
+use super::catalog::PACKS;
 
 pub(super) enum Rule {
     Deny,
@@ -13,15 +11,15 @@ pub(super) enum Rule {
     Allow,
 }
 
-pub(super) fn compile(config: &str) -> Result<Vec<(Pattern, Rule)>, Denial> {
+pub(super) fn compile(config: &str) -> Result<Vec<(PackDetector, Rule)>, Denial> {
     let mut settings = decode::parse(config).map_err(|_| Denial::Configuration)?;
     let choices = settings
         .as_object_mut()
         .filter(|v| !v.is_empty())
         .ok_or(Denial::Configuration)?;
     let mut rules = Vec::new();
-    for pack in PACKS {
-        let spec = decode::parse(pack).map_err(|_| Denial::Configuration)?;
+    for pack in PACKS.iter().filter(|p| p.offline) {
+        let spec = decode::parse(pack.source).map_err(|_| Denial::Configuration)?;
         let id = spec["id"].as_str().ok_or(Denial::Configuration)?;
         let rule = match choices.remove(id) {
             None => Rule::Mask,
@@ -33,11 +31,7 @@ pub(super) fn compile(config: &str) -> Result<Vec<(Pattern, Rule)>, Denial> {
                 _ => return Err(Denial::Configuration),
             },
         };
-        let pattern = spec["pattern"].as_str().ok_or(Denial::Configuration)?;
-        rules.push((
-            Pattern::new(pattern).map_err(|_| Denial::Configuration)?,
-            rule,
-        ));
+        rules.push((PackDetector::compile(&spec)?, rule));
     }
     if !choices.is_empty() {
         return Err(Denial::Configuration);

@@ -6,16 +6,11 @@ use std::{collections::BTreeSet, fs, time::Instant};
 
 fn main() {
     let start = Instant::now();
-    let mut paths: Vec<_> = fs::read_dir("packs")
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|s| s == "json"))
-        .collect();
-    paths.sort();
     let mut ids = BTreeSet::new();
     let mut results = vec![];
-    for path in paths {
-        let pack: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    for entry in egressloom::engine::catalog::PACKS {
+        let path = std::path::Path::new(entry.path);
+        let pack: Value = serde_json::from_str(entry.source).unwrap();
         let id = pack["id"].as_str().unwrap();
         assert_eq!(path.file_stem().unwrap().to_str().unwrap(), id);
         assert!(ids.insert(id.to_owned()));
@@ -26,7 +21,9 @@ fn main() {
         for lang in ["en", "de"] {
             assert!(!pack[lang].as_str().unwrap().trim().is_empty());
         }
-        results.push(evaluate(&pack));
+        let mut result = evaluate(&pack);
+        result["offline"] = entry.offline.into();
+        results.push(result);
     }
     assert!(!results.is_empty());
     let report = format!(

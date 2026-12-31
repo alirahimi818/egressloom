@@ -36,3 +36,17 @@ fn emits_only_completed_documents_and_value_free_errors() {
         assert!(!String::from_utf8(result.stderr).unwrap().contains("qa@"));
     }
 }
+
+#[test]
+fn inventory_distinguishes_scope_from_offline_availability() {
+    let output = cli(&["packs"], b"");
+    assert!(output.status.success());
+    let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    let iban = rows.iter().find(|r| r["id"] == "finance-iban").unwrap();
+    assert_eq!(iban["countries"][0], "DE");
+    assert_eq!(iban["industries"][0], "finance");
+    assert_eq!(iban["offline"], false);
+    assert!(rows
+        .iter()
+        .any(|r| r["id"] == "finance-card" && r["offline"] == true));
+}

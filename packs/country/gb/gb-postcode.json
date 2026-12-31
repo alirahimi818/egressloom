@@ -1,0 +1,2 @@
+{"id":"gb-postcode","group":"country","entity":"postal-code","countries":["GB"],"industries":[],"en":"UK · postcode format","de":"UK · Postleitzahl","pattern":"(?i)\\b[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}\\b","cases":[
+["Dispatch: SW1A 1AA",["SW1A 1AA"]],["address.postcode=ec1a1bb",["ec1a1bb"]],["ticket W1A 0AX closed",["W1A 0AX"]],["data type: B32",null],["unit 2AB",null]]}

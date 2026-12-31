@@ -1,5 +1,6 @@
 //! Compose detectors and document adapters without transport dependencies.
 use crate::{adapters, decode, Action, Denial, Detector};
+pub mod catalog;
 pub mod offline;
 mod registry;
 /// Only constructed after the complete document passes inspection.

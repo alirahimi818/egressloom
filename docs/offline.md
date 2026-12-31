@@ -2,6 +2,7 @@
 
 Synthetic inputs only. This unsigned local transformation tool never routes traffic. Use the build matching your OS and architecture. From the unpacked directory:
 
+    ./egressloom-offline packs
     ./egressloom-offline self-test
     ./egressloom-offline inspect < request.json
     ./egressloom-offline inspect --policy approval.json < request.json
@@ -11,9 +12,9 @@ Self-test checks masking, bytewise trusted display and rejection. Inspect emits 
 
 ## Policy and limits
 
-Use a nonempty JSON object. The built-in modules are base-email and de-plate. Omitted modules still mask. Decisions in descending priority: deny, ask, mask, allow. Ask blocks because there is no approval UI. Explicit allow can expose originals. Unknown keys, duplicate keys and invalid options fail closed. Exit codes: 0 success, 1 output error, 2 configuration/usage, 3 policy denial, 4 pending approval, 5 inspection error or limit.
+Use a nonempty JSON object. The offline modules are base-email, de-plate, finance-card and automotive-vin. The packs command lists these and lab-only entries separately via the offline flag. Omitted modules still mask. Decisions in descending priority: deny, ask, mask, allow. Ask blocks because there is no approval UI. Explicit allow can expose originals. Unknown keys, duplicate keys and invalid options fail closed. Exit codes: 0 success, 1 output error, 2 configuration/usage, 3 policy denial, 4 pending approval, 5 inspection error or limit.
 
-One UTF-8 JSON request per invocation, 64 KiB maximum input and serialized output. Only the lab subset of Chat and Responses fields is accepted. No arbitrary tools, images, files or complete provider protocol. The regex packs have known misses including partial international emails and lowercase plates. Do not rely on this preview for personal data.
+One UTF-8 JSON request per invocation, 64 KiB maximum input and serialized output. Only the lab subset of Chat and Responses fields is accepted. No arbitrary tools, images, files or complete provider protocol. Card candidates require 13–19 ASCII digits, compact or in selected space/hyphen groupings, and a nonzero Luhn sum divisible by ten. Mistyped numbers can pass through. VIN candidates require 17 characters with at least one letter and four final digits; this is a shape check only and can match unrelated IDs. The rules have known misses including partial international emails and lowercase plates. Do not rely on this preview for personal data.
 
 ## Restoration boundary
 

@@ -1,0 +1,6 @@
+{"id":"finance-card","group":"industry","entity":"payment-card","countries":[],"industries":["finance"],"en":"Finance · payment card candidates","de":"Finanzen · mögliche Kartennummern","validator":"luhn","pattern":"\\b(?:[0-9]{13,19}|[0-9]{4}(?:[ -][0-9]{4}){3}(?:[ -][0-9]{3})?|[0-9]{4}[ -][0-9]{6}[ -][0-9]{5})\\b","cases":[
+["Card: 4111111111111111",["4111111111111111"]],
+["Test: 4111-1111-1111-1111",["4111-1111-1111-1111"]],
+["3782 822463 10005, 4111 1111 1111 1111",["3782 822463 10005","4111 1111 1111 1111"]],
+["Mistyped card: 4111111111111112",["4111111111111112"]],
+["Order 1234567890123456",null],["0000000000000000",null],["ID4111111111111111Z",null]]}

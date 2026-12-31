@@ -1,4 +1,4 @@
-{"id":"base-email","group":"base","en":"Email addresses","de":"E-Mail-Adressen","pattern":"(?i)[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}","cases":[
+{"id":"base-email","group":"base","entity":"email","countries":[],"industries":[],"en":"Email addresses","de":"E-Mail-Adressen","pattern":"(?i)[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}","cases":[
 ["{\"reply_to\":\"qa+471@example.invalid\"}",["qa+471@example.invalid"]],
 ["grep: owner=a@example.invalid; cc=b@example.invalid",["a@example.invalid","b@example.invalid"]],
 ["Contact <Alex.Test@Example.invalid>.",["Alex.Test@Example.invalid"]],

@@ -1,12 +1,7 @@
-use regex::RegexBuilder;
+use egressloom::{detectors::PackDetector, Detector};
 use serde_json::{json, Value};
 pub(super) fn evaluate(pack: &Value) -> Value {
-    let pattern = pack["pattern"].as_str().expect("pattern");
-    let detector = RegexBuilder::new(pattern)
-        .size_limit(1 << 20)
-        .build()
-        .expect("invalid pattern");
-    assert!(!detector.is_match(""), "empty matches are invalid");
+    let detector = PackDetector::compile(pack).expect("invalid pack");
     let mut hits = 0;
     let mut positives = 0;
     let mut false_alarms = 0;
@@ -15,7 +10,13 @@ pub(super) fn evaluate(pack: &Value) -> Value {
     for (i, case) in cases.iter().enumerate() {
         let text = case[0].as_str().expect("input");
         assert_eq!(case.as_array().unwrap().len(), 2);
-        let matches: Vec<_> = detector.find_iter(text).map(|m| m.as_str()).collect();
+        let matches: Vec<_> = detector
+            .scan(text)
+            .unwrap()
+            .spans
+            .into_iter()
+            .map(|r| &text[r])
+            .collect();
         if case[1].is_null() {
             if !matches.is_empty() {
                 false_alarms += 1;

@@ -5,13 +5,15 @@ use egressloom::{
 };
 pub(super) fn run() -> Result<(), Denial> {
     let engine = Engine::new(DEFAULT_POLICY)?;
-    let input = r#"{"input":"Grüße: qa@example.invalid / B-AB 1234"}"#;
+    let input = r#"{"input":"Grüße: qa@example.invalid / B-AB 1234 / 4111111111111111 / TESTABC12DE345678"}"#;
     let (doc, vault) = engine.process(input)?;
     let value = doc.into_value();
     let masked = value["input"].as_str().ok_or(Denial::Incomplete)?;
     if masked.contains("qa@example.invalid")
         || masked.contains("B-AB 1234")
-        || masked.matches("[EL_").count() != 2
+        || masked.contains("4111111111111111")
+        || masked.contains("TESTABC12DE345678")
+        || masked.matches("[EL_").count() != 4
     {
         return Err(Denial::Incomplete);
     }
@@ -21,7 +23,7 @@ pub(super) fn run() -> Result<(), Denial> {
         restored.push_str(&display.push(byte)?);
     }
     restored.push_str(&display.finish()?);
-    if restored != "Grüße: qa@example.invalid / B-AB 1234"
+    if restored != "Grüße: qa@example.invalid / B-AB 1234 / 4111111111111111 / TESTABC12DE345678"
         || !matches!(
             engine.process(r#"{"log":"unknown"}"#),
             Err(Denial::Unsupported)

@@ -1,21 +1,18 @@
 //! Test exact synthetic spans inside common developer and support artifacts.
-use regex::Regex;
+use egressloom::{detectors::PackDetector, engine::catalog::PACKS, Detector};
 use std::time::Instant;
 
-fn settings() -> Vec<(String, Regex)> {
-    let mut rules = Vec::new();
-    for entry in std::fs::read_dir("packs").unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_none_or(|e| e != "json") {
-            continue;
-        }
-        let p: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
-        rules.push((
-            p["id"].as_str().unwrap().into(),
-            Regex::new(p["pattern"].as_str().unwrap()).unwrap(),
-        ));
-    }
-    rules
+fn settings() -> Vec<(String, PackDetector)> {
+    PACKS
+        .iter()
+        .map(|pack| {
+            let p: serde_json::Value = serde_json::from_str(pack.source).unwrap();
+            (
+                p["id"].as_str().unwrap().into(),
+                PackDetector::compile(&p).unwrap(),
+            )
+        })
+        .collect()
 }
 
 #[test]
@@ -45,11 +42,16 @@ fn synthetic_workflows() {
             }
         }
     }
-    assert!(!cases.is_empty());
+    assert_eq!(cases.len(), 900);
     let start = Instant::now();
     for (rule, text, value) in &cases {
         assert_eq!(
-            rule.find_iter(text).map(|m| m.as_str()).collect::<Vec<_>>(),
+            rule.scan(text)
+                .unwrap()
+                .spans
+                .into_iter()
+                .map(|r| &text[r])
+                .collect::<Vec<_>>(),
             [value.as_str()]
         );
     }
@@ -70,6 +72,6 @@ fn long_input_checks_both_ends_and_middle() {
         let text = format!(
             "start@example.invalid\n{padding}mid@example.invalid\n{padding}end@example.invalid"
         );
-        assert_eq!(rule.find_iter(&text).count(), 3);
+        assert_eq!(rule.scan(&text).unwrap().spans.len(), 3);
     }
 }

@@ -1,12 +1,12 @@
 //! Offline, synthetic-only policy. No runtime plug-ins, network, or persistence.
-use crate::{adapters, decode, detectors::Pattern, policy, vault::Vault, Denial};
+use crate::{adapters, decode, detectors::PackDetector, policy, vault::Vault, Denial};
 
 pub use super::registry::DEFAULT_POLICY;
 use super::registry::{self, Rule};
 use super::ReleasedDocument;
 
 pub struct Engine {
-    rules: Vec<(Pattern, Rule)>,
+    rules: Vec<(PackDetector, Rule)>,
 }
 
 impl Engine {

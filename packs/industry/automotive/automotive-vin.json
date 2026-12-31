@@ -1,0 +1,4 @@
+{"id":"automotive-vin","group":"industry","entity":"vin","countries":[],"industries":["automotive"],"en":"Automotive · VIN format","de":"Fahrzeuge · FIN-Format","pattern":"\\b(?i:[A-HJ-NPR-Z0-9]{13})[0-9]{4}\\b","validator":"vin-format","cases":[
+["VIN: TESTABC12DE345678",["TESTABC12DE345678"]],
+["vin=testabc12de345678",["testabc12de345678"]],
+["TESTABC12DE3456789",null],["TESTABC12DI345678",null],["12345678901234567",null],["Build ABCDEFGHJKLMN1234",null]]}
