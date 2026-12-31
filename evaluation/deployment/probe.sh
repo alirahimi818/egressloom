@@ -2,7 +2,11 @@
 # Run a standalone binary outside the source tree, with no tools on PATH.
 set -eu
 binary=$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")
-test -x "$binary"
+if ! test -x "$binary"; then
+    echo "Offline binary missing or not executable by uid $(id -u)" >&2
+    ls -ln "$binary" >&2 || :
+    exit 1
+fi
 umask 077
 work=$(mktemp -d "${TMPDIR:-/tmp}/egressloom-probe.XXXXXXXX")
 work=$(cd "$work" && pwd -P)

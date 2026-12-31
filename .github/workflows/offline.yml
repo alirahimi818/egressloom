@@ -23,6 +23,8 @@ jobs:
           host=$(rustc -vV | sed -n 's/^host: //p')
           mkdir target/unpacked
           tar -xzf "target/egressloom-offline-$host.tar.gz" -C target/unpacked
+          stat -c 'Packaged executable: %a %u:%g' target/unpacked/egressloom-offline
+          test "$(stat -c %a target/unpacked/egressloom-offline)" = 755
           docker run --rm --network none --read-only --tmpfs /tmp:mode=1777 \
             --user 65534:65534 --cap-drop ALL --security-opt no-new-privileges \
             -v "$PWD/target/unpacked/egressloom-offline:/offline:ro" \
