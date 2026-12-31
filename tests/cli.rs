@@ -45,7 +45,10 @@ fn inventory_distinguishes_scope_from_offline_availability() {
     let iban = rows.iter().find(|r| r["id"] == "finance-iban").unwrap();
     assert_eq!(iban["countries"][0], "DE");
     assert_eq!(iban["industries"][0], "finance");
-    assert_eq!(iban["offline"], false);
+    assert_eq!(iban["offline"], true);
+    assert!(rows
+        .iter()
+        .any(|r| r["id"] == "health-mrn" && r["offline"] == false));
     assert!(rows
         .iter()
         .any(|r| r["id"] == "finance-card" && r["offline"] == true));

@@ -26,7 +26,7 @@ pub const PACKS: &[Pack] = &[
     pack!("country/us/us-ssn.json", LAB),
     pack!("industry/automotive/automotive-vin.json", OFFLINE),
     pack!("industry/finance/finance-card.json", OFFLINE),
-    pack!("industry/finance/finance-iban.json", LAB),
+    pack!("industry/finance/finance-iban.json", OFFLINE),
     pack!("industry/health/health-mrn.json", LAB),
     pack!("industry/insurance/insurance-claim.json", LAB),
 ];

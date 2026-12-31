@@ -5,7 +5,7 @@ use egressloom::{
 };
 pub(super) fn run() -> Result<(), Denial> {
     let engine = Engine::new(DEFAULT_POLICY)?;
-    let input = r#"{"input":"Grüße: qa@example.invalid / B-AB 1234 / 4111111111111111 / TESTABC12DE345678"}"#;
+    let input = r#"{"input":"Grüße: qa@example.invalid / B-AB 1234 / 4111111111111111 / TESTABC12DE345678 / DE00-0000-0000-0000-0000-00"}"#;
     let (doc, vault) = engine.process(input)?;
     let value = doc.into_value();
     let masked = value["input"].as_str().ok_or(Denial::Incomplete)?;
@@ -13,7 +13,8 @@ pub(super) fn run() -> Result<(), Denial> {
         || masked.contains("B-AB 1234")
         || masked.contains("4111111111111111")
         || masked.contains("TESTABC12DE345678")
-        || masked.matches("[EL_").count() != 4
+        || masked.contains("DE00-0000-0000-0000-0000-00")
+        || masked.matches("[EL_").count() != 5
     {
         return Err(Denial::Incomplete);
     }
@@ -23,7 +24,7 @@ pub(super) fn run() -> Result<(), Denial> {
         restored.push_str(&display.push(byte)?);
     }
     restored.push_str(&display.finish()?);
-    if restored != "Grüße: qa@example.invalid / B-AB 1234 / 4111111111111111 / TESTABC12DE345678"
+    if restored != "Grüße: qa@example.invalid / B-AB 1234 / 4111111111111111 / TESTABC12DE345678 / DE00-0000-0000-0000-0000-00"
         || !matches!(
             engine.process(r#"{"log":"unknown"}"#),
             Err(Denial::Unsupported)
