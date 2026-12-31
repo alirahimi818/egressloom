@@ -50,3 +50,37 @@ fn rejects_attachment_unexpected_field_and_malformed_id() {
         assert!(inspect_text(&engine, input).is_err());
     }
 }
+
+#[test]
+fn accepts_observed_sandbox_labels_only_with_read_only_metadata() {
+    let id = "00000000-0000-0000-0000-000000000001";
+    let window = format!("{id}:0");
+    let mut inner = json!({
+        "installation_id":id,"session_id":id,"thread_id":id,
+        "agent_name":"/root","turn_id":id,"window_id":window,"window_number":0,
+        "context_window_id":id,"request_kind":"turn","history_initialization":"new",
+        "root_turn_id":id,"thread_source":"user","turn_trigger":"exec","sandbox":"seatbelt",
+        "sandbox_mode":"read-only","auto_review_enabled":false,"node_repl_auto_review_required":false,
+        "node_repl_disabled":false,"turn_started_at_unix_ms":1,"analytics_enabled":true,"model":"gpt-5"
+    });
+    let check = |turn: &Value| {
+        metadata(&json!({"prompt_cache_key":id,"client_metadata":{
+            "session_id":id,"thread_id":id,"x-codex-window-id":window,
+            "originator":"codex_exec","root_turn_id":id,"turn_id":id,
+            "x-codex-installation-id":id,"x-codex-turn-metadata":turn.to_string()
+        }}))
+    };
+    for label in ["seatbelt", "seccomp"] {
+        inner["sandbox"] = json!(label);
+        assert!(check(&inner).is_ok());
+        inner["sandbox_mode"] = json!("workspace-write");
+        assert!(check(&inner).is_err());
+        inner["sandbox_mode"] = json!("read-only");
+    }
+    for value in [json!("none"), json!("seccomp "), json!(null), json!(true)] {
+        inner["sandbox"] = value;
+        assert!(check(&inner).is_err());
+    }
+    inner.as_object_mut().unwrap().remove("sandbox");
+    assert!(check(&inner).is_err());
+}

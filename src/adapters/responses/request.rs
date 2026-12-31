@@ -33,6 +33,11 @@ fn metadata(body: &Value) -> Result<(), Denial> {
         .as_str()
         .ok_or(Denial::Unsupported)?;
     let inner = decode::parse(raw)?;
+    // Client-reported metadata only, never evidence of enforced isolation.
+    let sandbox = inner["sandbox"]
+        .as_str()
+        .filter(|name| matches!(*name, "seatbelt" | "seccomp"))
+        .ok_or(Denial::Unsupported)?;
     let context = &inner["context_window_id"];
     for field in [session, installation, turn, context] {
         uuid(field, "")?;
@@ -52,7 +57,7 @@ fn metadata(body: &Value) -> Result<(), Denial> {
                 "installation_id":installation,"session_id":session,"thread_id":session,
                 "agent_name":"/root","turn_id":turn,"window_id":window,"window_number":0,
                 "context_window_id":context,"request_kind":"turn","history_initialization":"new",
-                "root_turn_id":turn,"thread_source":"user","turn_trigger":"exec","sandbox":"seatbelt",
+                "root_turn_id":turn,"thread_source":"user","turn_trigger":"exec","sandbox":sandbox,
                 "sandbox_mode":"read-only","auto_review_enabled":false,"node_repl_auto_review_required":false,
                 "node_repl_disabled":false,"turn_started_at_unix_ms":timestamp,"analytics_enabled":true,"model":"gpt-5"
             })
