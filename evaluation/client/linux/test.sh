@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../../.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 COPYFILE_DISABLE=1 tar -cf "$work/context.tar" Cargo.toml Cargo.lock LICENSE src packs \
-    examples/client examples/offline docs/offline.md evaluation/deployment/probe.sh evaluation/deployment/check-archive.sh evaluation/deployment/transaction.sh \
+    examples/client examples/offline docs/offline.md evaluation/deployment/probe.sh evaluation/deployment/check-archive.sh evaluation/deployment/transaction.sh evaluation/deployment/user-install.sh \
     evaluation/client/*.py evaluation/client/linux/Dockerfile evaluation/client/linux/run.sh \
     evaluation/client/linux/package*.json
 mkdir "$work/input"

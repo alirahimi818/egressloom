@@ -13,5 +13,5 @@ trap 'exit 1' HUP INT TERM
 # only the packaged copy; the consumer need not own the original build.
 install -m 0755 "$out/release/egressloom-offline" "$stage/egressloom-offline"
 COPYFILE_DISABLE=1 tar -czf "$stage/bundle.tar.gz" -C "$stage" egressloom-offline \
-    -C "$PWD" LICENSE -C "$PWD/docs" offline.md -C "$PWD/examples/offline" request.json approval.json deny.json record.json record-schema.json
+    -C "$PWD" LICENSE -C "$PWD/docs" offline.md -C "$PWD/examples/offline" install.sh request.json approval.json deny.json record.json record-schema.json
 mv -f "$stage/bundle.tar.gz" "$archive"

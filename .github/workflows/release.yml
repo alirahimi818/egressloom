@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - if: runner.os != 'Windows'
-        run: make check test-install test-upgrade
+        run: make check test-install test-upgrade test-user-install
       - if: runner.os == 'Linux'
         run: make test-container
       - if: runner.os == 'Windows'

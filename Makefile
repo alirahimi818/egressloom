@@ -139,3 +139,10 @@ doctor: ## Check one trusted client on PATH (CLIENT=codex or opencode)
 
 test-doctor: ## Exercise the isolated client compatibility command
 	$(CARGO) test --locked --test doctor
+
+.PHONY: test-user-install
+test-user-install: package ## Test the POSIX user installer in disposable homes
+	@set -eu; host=$$(rustc -vV | sed -n 's/^host: //p'); \
+	work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	tar -xzf "$(OUT)/egressloom-offline-$$host.tar.gz" -C "$$work"; \
+	sh evaluation/deployment/user-install.sh "$$work"

@@ -1,7 +1,11 @@
 #!/bin/sh
 set -eu
 umask 077
-mkdir "$HOME"
+mkdir "$HOME" "$HOME/bundle"
+tar -xzf preview.tar.gz -C "$HOME/bundle"
+sh evaluation/deployment/user-install.sh "$HOME/bundle"
+egressloom-doctor codex
+egressloom-doctor opencode
 sh evaluation/deployment/check-archive.sh preview.tar.gz
 python3 evaluation/client/portable.py target/debug/examples/client
 python3 evaluation/client/cancellation.py

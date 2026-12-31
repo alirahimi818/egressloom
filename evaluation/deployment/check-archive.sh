@@ -19,7 +19,7 @@ for file in LICENSE offline.md request.json approval.json deny.json record.json 
 done
 cmp LICENSE "$bundle/LICENSE"
 cmp docs/offline.md "$bundle/offline.md"
-for file in request.json approval.json deny.json record.json record-schema.json; do
+for file in install.sh request.json approval.json deny.json record.json record-schema.json; do
     cmp "examples/offline/$file" "$bundle/$file"
 done
 binary="$bundle/egressloom-offline"
