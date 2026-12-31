@@ -102,3 +102,20 @@ fn malformed_label_definitions_fail_closed() {
         ));
     }
 }
+
+#[test]
+fn prose_names_and_address_continuations_keep_unrelated_lines() {
+    let engine = Engine::new(DEFAULT_POLICY).unwrap();
+    let text="Please contact Léa Test-Smith.\nAnschrift: Testweg 3\r\nWohnung 9\r\n12345 Teststadt\r\nStatus: pending";
+    let (doc, vault) = engine.process(&json!({"input":text}).to_string()).unwrap();
+    let value = doc.into_value();
+    let out = value["input"].as_str().unwrap();
+    assert_eq!(out.matches("[EL_").count(), 2);
+    assert!(out.starts_with("Please contact [EL_") && out.ends_with("]\r\nStatus: pending"));
+    assert!(!out.contains("Wohnung") && !out.contains("Teststadt") && !out.contains("Smith"));
+    let mut display = vault.display();
+    assert_eq!(
+        display.push(out.as_bytes()).unwrap() + &display.finish().unwrap(),
+        text
+    );
+}

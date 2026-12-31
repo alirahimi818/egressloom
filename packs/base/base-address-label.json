@@ -4,8 +4,8 @@
   "entity": "full-address",
   "countries": [],
   "industries": [],
-  "en": "Labelled single-line addresses",
-  "de": "Einzeilige Adressfelder",
+  "en": "Addresses · labels and continuation lines",
+  "de": "Adressen · Felder und Folgezeilen",
   "labels": {
     "bg": [
       "Домашен адрес"
@@ -117,6 +117,23 @@
       [
         "Sample Road 4\nUnit 3"
       ]
+    ],
+    [
+      "Anschrift: Testweg 7\r\nWohnung 4\r\n12345 Teststadt\r\nStatus: offen",
+      [
+        "Testweg 7\r\nWohnung 4\r\n12345 Teststadt"
+      ]
+    ],
+    [
+      "Unit 9\n12345 Teststadt",
+      null
+    ],
+    [
+      "Home address: 5 Test Lane\nLondon SW1A 1AA",
+      [
+        "5 Test Lane\nLondon SW1A 1AA"
+      ]
     ]
-  ]
+  ],
+  "context": "address"
 }

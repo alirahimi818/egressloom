@@ -17,6 +17,7 @@ impl Detector for Pattern {
     }
 }
 
+mod context;
 mod iban;
 mod labels;
 mod validators;
@@ -25,6 +26,7 @@ mod validators;
 pub struct PackDetector {
     pattern: Regex,
     labelled: bool,
+    context: Option<context::Context>,
     accepts: fn(&str) -> bool,
 }
 
@@ -58,6 +60,7 @@ impl PackDetector {
         Ok(Self {
             pattern,
             accepts,
+            context: context::Context::compile(spec)?,
             labelled: spec.get("labels").is_some(),
         })
     }
@@ -65,7 +68,7 @@ impl PackDetector {
 
 impl Detector for PackDetector {
     fn scan(&self, text: &str) -> Result<FindingSet, Denial> {
-        let spans = if self.labelled {
+        let mut spans = if self.labelled {
             self.pattern
                 .captures_iter(text)
                 .filter_map(|captures| {
@@ -83,6 +86,9 @@ impl Detector for PackDetector {
                 .map(|m| m.range())
                 .collect()
         };
+        if let Some(context) = &self.context {
+            context.extend(text, &mut spans);
+        }
         Ok(FindingSet {
             inspected: 0..text.len(),
             spans,

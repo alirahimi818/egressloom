@@ -4,8 +4,8 @@
   "entity": "full-name",
   "countries": [],
   "industries": [],
-  "en": "Labelled personal names",
-  "de": "Namen mit Feldbezeichnung",
+  "en": "Names · labels and selected phrases",
+  "de": "Namen · Felder und ausgewählte Formulierungen",
   "labels": {
     "bg": [
       "Три имена"
@@ -121,6 +121,23 @@
       [
         "Ada Example"
       ]
+    ],
+    [
+      "Mein Name ist Anna Beispiel.",
+      [
+        "Anna Beispiel"
+      ]
+    ],
+    [
+      "Please contact the team.",
+      null
+    ],
+    [
+      "Ada Example arrived yesterday.",
+      [
+        "Ada Example"
+      ]
     ]
-  ]
+  ],
+  "context": "person"
 }
