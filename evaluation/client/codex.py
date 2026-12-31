@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import platform
 import re
-import select
+from session import supervised
 import ssl
 import subprocess
 import tempfile
@@ -22,7 +22,8 @@ HOST = "127.0.0.1"
 PROMPT = "qa@example.invalid / B-AB 1234"
 
 
-def invoke(home, port):
+def command(home, port, *, retries=0):
+    home = Path(home)
     env = dict(PATH=os.environ["PATH"], HOME=str(home), CODEX_HOME=str(home),
                HTTP_PROXY="http://127.0.0.1:1", HTTPS_PROXY="http://127.0.0.1:1",
                NO_PROXY="localhost,127.0.0.1")
@@ -32,12 +33,18 @@ model = "gpt-5"
 name = "lab"
 base_url = "http://127.0.0.1:{port}/v1"
 wire_api = "responses"
-request_max_retries = 0
+request_max_retries = {retries}
 stream_max_retries = 0
 ''')
-    return subprocess.run([BINARY, "exec", "--ephemeral", "--skip-git-repo-check",
-                           "--sandbox", "read-only", PROMPT], env=env, cwd=home,
-                          capture_output=True, timeout=25)
+    argv = [BINARY, "exec", "--ephemeral", "--skip-git-repo-check",
+            "--sandbox", "read-only", PROMPT]
+    return argv, home, env
+
+
+def invoke(home, port, *, retries=0):
+    argv, cwd, env = command(home, port, retries=retries)
+    return subprocess.run(argv, env=env, cwd=cwd, capture_output=True, timeout=25)
+
 
 # Canonical tool declaration digest from a direct, isolated Codex 0.180.0 request.
 TOOLS = "7da74a28ec05268ef8026569443baea7daad52fd1795dd28fbb2c59f1cb6eeed"
@@ -110,11 +117,15 @@ class Destination(BaseHTTPRequestHandler):
             raw = self.rfile.read(length)
             if len(raw) != length:
                 raise ValueError
-            reply = inspect(json.loads(raw.decode()), self.server.workspace)
+            body = json.loads(raw.decode())
+            reply = inspect(body, self.server.workspace)
             record.update(valid=True, body_bytes=length)
         except (ValueError, KeyError, TypeError, IndexError):
             self.send_error(400)
             return
+        self.respond(body, reply, record)
+
+    def respond(self, body, reply, record):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Content-Length", str(len(reply)))
@@ -123,47 +134,35 @@ class Destination(BaseHTTPRequestHandler):
         self.wfile.write(reply)
 
 
-def run(trust):
-    with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer((HOST, 0), Destination) as server:
+def run(trust, *, handler=Destination, retries=0):
+    with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer((HOST, 0), handler) as server:
         home = Path(tmp).resolve()
         server.workspace = home.name
         server.records = []
-        command = [ROOT / "target/debug/examples/client", str(server.server_port), "--codex"]
+        flags = ["--codex"]
         if trust:
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             context.load_cert_chain(trust / "valid.pem", trust / "leaf.key")
             server.socket = context.wrap_socket(server.socket, server_side=True)
-            command.extend(["--ca", trust / "trusted.pem"])
+            flags.extend(["--ca", trust / "trusted.pem"])
         thread = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
         thread.start()
         try:
-            with subprocess.Popen(command, cwd=home, stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL) as bridge:
-                try:
-                    if not select.select([bridge.stdout], [], [], 5)[0]:
-                        raise TimeoutError
-                    port = int(bridge.stdout.readline(16))
-                    if not 0 < port < 65536 or port == server.server_port:
-                        raise ValueError
-                    result = invoke(home, port)
-                finally:
-                    bridge.terminate()
-                    try:
-                        bridge.wait(timeout=2)
-                    except subprocess.TimeoutExpired:
-                        bridge.kill()
+            with supervised(home, server.server_port, flags) as (_, port):
+                result = invoke(home, port, retries=retries)
         finally:
             server.shutdown()
             thread.join()
     restored = result.stdout.strip() == PROMPT.encode()
     ok = result.returncode == 0 and restored and len(server.records) == 1 and server.records[0]["valid"]
-    return dict(ok=ok, restored=restored, exit_code=result.returncode, requests=server.records)
+    return dict(ok=ok, restored=restored, empty_output=not result.stdout.strip(),
+                exit_code=result.returncode, requests=server.records)
 
 
-def trial(_, *, trust=None):
+def trial(_, *, trust=None, handler=Destination, retries=0):
     start = time.monotonic()
     try:
-        record = run(trust)
+        record = run(trust, handler=handler, retries=retries)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         record = dict(ok=False, error=type(error).__name__)
     package = BINARY.resolve().parents[1] / "package.json"

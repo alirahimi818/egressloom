@@ -1,16 +1,24 @@
 //! Fixed loopback destination, optional private trust root, bounded SSE response.
+use super::lifecycle::Lifecycle;
 use egressloom::decode::MAX_BYTES;
 use std::time::Duration;
 const RESPONSE_LIMIT: u64 = 1024 * 1024;
 
 pub(super) struct Transport {
+    session: Lifecycle,
     http: ureq::Agent,
     destination: String,
     auth: Option<&'static str>,
 }
 
 impl Transport {
-    pub(super) fn new(port: u16, ca: Option<&str>, path: &str, auth: Option<&'static str>) -> Self {
+    pub(super) fn new(
+        session: Lifecycle,
+        port: u16,
+        ca: Option<&str>,
+        path: &str,
+        auth: Option<&'static str>,
+    ) -> Self {
         let mut config = ureq::Agent::config_builder()
             .proxy(None)
             .max_redirects(0)
@@ -29,6 +37,7 @@ impl Transport {
         };
         let http = config.build().new_agent();
         Self {
+            session,
             auth,
             http,
             destination: format!("{scheme}://127.0.0.1:{port}{path}"),
@@ -46,6 +55,9 @@ impl Transport {
         if let Some(auth) = self.auth {
             outgoing = outgoing.header("Authorization", auth);
         }
+        if self.session.cancelled() {
+            return Err(499);
+        }
         let mut reply = outgoing
             .header("Content-Type", "application/json")
             .header("Accept", "text/event-stream")
@@ -62,11 +74,15 @@ impl Transport {
             return Err(502);
         }
         // Buffer the whole fixture response. Never emit a partial restored stream.
-        reply
+        let data = reply
             .body_mut()
             .with_config()
             .limit(RESPONSE_LIMIT)
             .read_to_vec()
-            .map_err(|_| 502u16)
+            .map_err(|_| 502u16)?;
+        if self.session.cancelled() {
+            return Err(499);
+        }
+        Ok(data)
     }
 }

@@ -11,7 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
-import select
+from session import supervised
 import shutil
 import subprocess
 import tempfile
@@ -24,7 +24,7 @@ HOST = "127.0.0.1"
 PROMPT = "Check qa@example.invalid and B-AB 1234"
 
 
-def invoke(home, port, *, prompt=PROMPT, grep=False):
+def command(home, port, *, prompt=PROMPT, grep=False):
     config = dict(provider={"lab": dict(npm="@ai-sdk/openai-compatible", name="Lab",
                   options=dict(baseURL=f"http://{HOST}:{port}/v1", apiKey="synthetic"),
                   models={"sample": dict(name="Sample")})},
@@ -39,8 +39,12 @@ def invoke(home, port, *, prompt=PROMPT, grep=False):
                HTTP_PROXY="http://127.0.0.1:1", HTTPS_PROXY="http://127.0.0.1:1",
                NO_PROXY="localhost,127.0.0.1")
     binary = BINARY if BINARY.is_file() else shutil.which("opencode")
-    return subprocess.run([binary, "run", "--pure", "-m", "lab/sample", prompt],
-                          cwd=work, env=env, capture_output=True, timeout=20)
+    return [binary, "run", "--pure", "-m", "lab/sample", prompt], work, env
+
+
+def invoke(home, port, *, prompt=PROMPT, grep=False):
+    argv, work, env = command(home, port, prompt=prompt, grep=grep)
+    return subprocess.run(argv, cwd=work, env=env, capture_output=True, timeout=20)
 
 
 def events(first, second):
@@ -81,6 +85,9 @@ class Destination(BaseHTTPRequestHandler):
             record["valid"] = True
         except (ValueError, KeyError, TypeError, IndexError):
             self.send_error(400)
+            return
+        if reply is None:
+            self.send_error(503)
             return
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
@@ -123,21 +130,8 @@ def run(handler=Destination, prompt=PROMPT, grep=False, trust=None):
         thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
         thread.start()
         try:
-            with subprocess.Popen([ROOT / "target/debug/examples/client", str(server.server_port), *flags],
-                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=home) as bridge:
-                try:
-                    if not select.select([bridge.stdout], [], [], 5)[0]:
-                        raise TimeoutError
-                    port = int(bridge.stdout.readline(16))
-                    if not 0 < port < 65536 or port == server.server_port:
-                        raise ValueError
-                    result = invoke(home, port, prompt=prompt, grep=grep)
-                finally:
-                    bridge.terminate()
-                    try:
-                        bridge.wait(timeout=2)
-                    except subprocess.TimeoutExpired:
-                        bridge.kill()
+            with supervised(home, server.server_port, flags) as (_, port):
+                result = invoke(home, port, prompt=prompt, grep=grep)
         finally:
             server.shutdown()
             thread.join()

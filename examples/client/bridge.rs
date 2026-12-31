@@ -1,4 +1,4 @@
-use super::transport::Transport;
+use super::{lifecycle::Lifecycle, transport::Transport};
 use egressloom::{
     chat,
     decode::MAX_BYTES,
@@ -43,11 +43,17 @@ pub(super) struct Bridge {
 }
 
 impl Bridge {
-    pub(super) fn new(port: u16, ca: Option<&str>, mode: Mode) -> Self {
+    pub(super) fn new(port: u16, ca: Option<&str>, mode: Mode, session: Lifecycle) -> Self {
         Self {
             mode,
             engine: Engine::new(DEFAULT_POLICY).expect("built-in fixture policy"),
-            upstream: Transport::new(port, ca, mode.path(), (mode != Mode::Codex).then_some(AUTH)),
+            upstream: Transport::new(
+                session,
+                port,
+                ca,
+                mode.path(),
+                (mode != Mode::Codex).then_some(AUTH),
+            ),
         }
     }
 

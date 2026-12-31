@@ -1,5 +1,6 @@
 //! Loopback-only OpenCode and Codex acceptance fixture. Not a general proxy.
 mod bridge;
+mod lifecycle;
 mod transport;
 use bridge::{Bridge, Mode};
 use std::net::Ipv4Addr;
@@ -17,21 +18,42 @@ fn main() {
         [first, rest @ ..] if first == "--codex" => (Mode::Codex, rest),
         rest => (Mode::Text, rest),
     };
+    let supervised = rest.last().is_some_and(|s| s == "--supervised");
+    let rest = if supervised {
+        &rest[..rest.len() - 1]
+    } else {
+        rest
+    };
     let ca = match rest {
         [] => None,
         [flag, path] if flag == "--ca" => Some(path.as_str()),
-        _ => panic!("expected [--grep|--codex] [--ca FILE]"),
+        _ => panic!("expected [--grep|--codex] [--ca FILE] [--supervised]"),
     };
-    let mut bridge = Bridge::new(port, ca, mode);
+    let session = lifecycle::Lifecycle::default();
+    let mut bridge = Bridge::new(port, ca, mode, session.clone());
     let server = Server::http((Ipv4Addr::LOCALHOST, 0)).unwrap();
     println!("{}", server.server_addr().to_ip().unwrap().port());
-    for mut request in server.incoming_requests() {
+    if supervised {
+        session.watch_owner();
+    }
+    while !session.cancelled() {
+        let Some(mut request) = server
+            .recv_timeout(std::time::Duration::from_millis(50))
+            .expect("fixture listener")
+        else {
+            continue;
+        };
+        if session.cancelled() {
+            break;
+        }
         match bridge.exchange(&mut request) {
             Ok(data) => {
                 let header = "Content-Type: text/event-stream"
                     .parse::<tiny_http::Header>()
                     .unwrap();
-                let _ = request.respond(Response::from_data(data).with_header(header));
+                session.release(|| {
+                    let _ = request.respond(Response::from_data(data).with_header(header));
+                });
             }
             Err(status) => {
                 eprintln!("fixture rejected: {status}");
