@@ -4,6 +4,8 @@ default-run = "egressloom"
 version = "0.1.0"
 edition = "2021"
 publish = false
+license = "MIT"
+repository = "https://github.com/alirahimi818/egressloom"
 description = "Offline synthetic coverage laboratory for AI data protection"
 
 [dependencies]
