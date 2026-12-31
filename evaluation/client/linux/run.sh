@@ -4,10 +4,11 @@ umask 077
 mkdir "$HOME" "$HOME/bundle"
 tar -xzf preview.tar.gz -C "$HOME/bundle"
 sh evaluation/deployment/user-install.sh "$HOME/bundle"
-egressloom-doctor codex
-egressloom-doctor opencode
 sh evaluation/deployment/check-archive.sh preview.tar.gz
-python3 evaluation/client/portable.py target/debug/examples/client
+for client in codex opencode; do
+    python3 evaluation/client/portable.py target/debug/examples/client \
+        --doctor /usr/local/bin/egressloom-doctor --client "$client"
+done
 python3 evaluation/client/cancellation.py
 python3 evaluation/client/rollback.py
 python3 evaluation/client/tls.py
