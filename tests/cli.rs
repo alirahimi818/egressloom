@@ -63,3 +63,43 @@ fn version_matches_the_package() {
         concat!("egressloom-offline ", env!("CARGO_PKG_VERSION"))
     );
 }
+
+#[test]
+fn record_cli_fails_closed_without_echoing_input() {
+    let schema = "examples/offline/record-schema.json";
+    let args = ["inspect-record", "--schema", schema];
+    let input = include_bytes!("../examples/offline/record.json");
+    let result = cli(&args, input);
+    assert!(result.status.success() && result.stderr.is_empty());
+    let output = String::from_utf8(result.stdout).unwrap();
+    assert_eq!(output.matches("[EL_").count(), 4);
+    assert!(output.contains("Reply to ") && !output.contains("Testville"));
+
+    let mut invalid: serde_json::Value = serde_json::from_slice(input).unwrap();
+    invalid["people"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({"unexpected":"private marker"}));
+    let mixed = invalid.to_string();
+    for (flags, data, code) in [
+        (args.to_vec(), mixed.as_bytes(), 5),
+        (vec!["inspect-record"], input.as_slice(), 2),
+        (
+            vec![
+                "inspect-record",
+                "--schema",
+                schema,
+                "--policy",
+                "examples/offline/deny.json",
+            ],
+            input.as_slice(),
+            3,
+        ),
+    ] {
+        let rejected = cli(&flags, data);
+        assert_eq!(rejected.status.code(), Some(code));
+        assert!(rejected.stdout.is_empty());
+        let error = String::from_utf8(rejected.stderr).unwrap();
+        assert!(!error.contains("Testville") && !error.contains("private marker"));
+    }
+}

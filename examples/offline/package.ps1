@@ -10,7 +10,7 @@ $stage = Join-Path 'target' ([guid]::NewGuid().ToString())
 try {
     New-Item -ItemType Directory -Path $stage | Out-Null
     Copy-Item -Path 'target/release/egressloom-offline.exe', 'LICENSE', 'docs/offline.md',
-        'examples/offline/request.json', 'examples/offline/approval.json', 'examples/offline/deny.json' -Destination $stage
+        'examples/offline/request.json', 'examples/offline/approval.json', 'examples/offline/deny.json', 'examples/offline/record.json', 'examples/offline/record-schema.json' -Destination $stage
     Compress-Archive -Path "$stage/*" -DestinationPath $archive -Force
     Expand-Archive -Path $archive -DestinationPath "$stage/unpacked"
     & "$stage/unpacked/egressloom-offline.exe" self-test

@@ -15,12 +15,12 @@ prefix="$work/local install"
 mkdir "$bundle" "$prefix"
 : > "$prefix/.egressloom-upgrade-fixture"
 tar -xzf "$archive" -C "$bundle"
-for file in LICENSE offline.md request.json approval.json deny.json egressloom-offline; do
+for file in LICENSE offline.md request.json approval.json deny.json record.json record-schema.json egressloom-offline; do
     test -s "$bundle/$file"
 done
 cmp LICENSE "$bundle/LICENSE"
 cmp docs/offline.md "$bundle/offline.md"
-for file in request.json approval.json deny.json; do
+for file in request.json approval.json deny.json record.json record-schema.json; do
     cmp "examples/offline/$file" "$bundle/$file"
 done
 binary="$bundle/egressloom-offline"

@@ -1,11 +1,6 @@
 //! Single-document offline CLI. No real provider, network or persistent vault.
-use egressloom::{
-    decode::MAX_BYTES,
-    offline::{Engine, DEFAULT_POLICY},
-    Denial,
-};
+use egressloom::{decode::MAX_BYTES, Denial};
 use std::{
-    fs::File,
     io::{self, Read, Write},
     process::ExitCode,
 };
@@ -22,27 +17,28 @@ fn bounded(reader: impl Read) -> Result<String, Denial> {
     Ok(text)
 }
 
+mod inspect;
 mod inventory;
 mod self_check;
 
 fn run() -> Result<String, Denial> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
-    let config = match args.as_slice() {
-        [cmd] if cmd == "--version" => return Ok(format!("egressloom-offline {}", env!("CARGO_PKG_VERSION"))),
-        [cmd] if cmd == "packs" => return inventory::list(),
+    match args.as_slice() {
+        [cmd] if cmd == "--version" => Ok(format!("egressloom-offline {}", env!("CARGO_PKG_VERSION"))),
+        [cmd] if cmd == "packs" => inventory::list(),
         [cmd] if cmd == "self-test" => {
             self_check::run()?;
-            return Ok("Offline self-test passed: mask, display, denial. No network tested.".into());
+            Ok("Offline self-test passed: mask, display, denial. No network tested.".into())
         }
-        [cmd] if cmd == "--help" => return Ok("Synthetic JSON only. No network protection.\negressloom-offline --version\negressloom-offline packs\negressloom-offline self-test\negressloom-offline inspect [--policy FILE] < request.json\nDefault: mask email, German plates and EU IBANs, supported card and VIN candidates. Explicit allow can release originals.".into()),
-        [cmd] if cmd == "inspect" => DEFAULT_POLICY.to_owned(),
-        [cmd, flag, path] if cmd == "inspect" && flag == "--policy" =>
-            bounded(File::open(path).map_err(|_| Denial::Configuration)?).map_err(|_| Denial::Configuration)?,
-        _ => return Err(Denial::Configuration),
-    };
-    let engine = Engine::new(&config)?;
-    let (doc, _vault) = engine.process(&bounded(io::stdin().lock())?)?;
-    Ok(doc.into_value().to_string())
+        [cmd] if cmd == "--help" => Ok(concat!(
+            "Synthetic JSON only. No network protection.\n",
+            "egressloom-offline --version\negressloom-offline packs\negressloom-offline self-test\n",
+            "egressloom-offline inspect [--policy FILE] < request.json\n",
+            "egressloom-offline inspect-record --schema FILE [--policy FILE] < record.json\n",
+            "Default: mask email, German plates and EU IBANs, supported card and VIN candidates. Explicit allow can release originals."
+        ).into()),
+        _=>inspect::run(&args),
+    }
 }
 
 fn main() -> ExitCode {

@@ -1,0 +1,9 @@
+{
+  "people": [
+    {
+      "family_name": "mask",
+      "address": {"street": "mask", "city": "mask"},
+      "note": "scan"
+    }
+  ]
+}

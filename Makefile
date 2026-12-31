@@ -16,9 +16,10 @@ OUT := $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)
 DEV := $(OUT)/dev/bin
 INPUT ?= examples/offline/request.json
 ROUNDS ?= 50
-export INPUT CASE SEED ROUNDS POLICY
+SCHEMA ?= examples/offline/record-schema.json
+export SCHEMA INPUT CASE SEED ROUNDS POLICY
 
-.PHONY: help setup build release install reload uninstall self-test inspect packs
+.PHONY: help setup build release install reload uninstall self-test inspect inspect-record packs
 .PHONY: fmt lint test test-core test-release random replay extended bench report
 .PHONY: check baseline panel package test-install test-upgrade test-container clean
 
@@ -53,6 +54,11 @@ inspect: ## Inspect synthetic INPUT with optional POLICY
 	@set --; if test -n "$$POLICY"; then set -- --policy "$$POLICY"; fi; \
 	$(CARGO) run --quiet --locked --bin $(CLI) -- inspect "$$@" < "$$INPUT"
 
+inspect-record: INPUT = examples/offline/record.json
+inspect-record: ## Inspect synthetic INPUT against a trusted SCHEMA
+	@set --; if test -n "$$POLICY"; then set -- --policy "$$POLICY"; fi; \
+	$(CARGO) run --quiet --locked --bin $(CLI) -- inspect-record --schema "$$SCHEMA" "$$@" < "$$INPUT"
+
 packs: ## Print pack inventory as JSON
 	@$(CARGO) run --quiet --locked --bin $(CLI) -- packs
 
@@ -67,7 +73,7 @@ test: ## Run the development test suite
 	$(CARGO) test --locked
 
 test-core: ## Run fast engine and policy tests
-	$(CARGO) test --locked --lib --test policy --test offline --test catalog
+	$(CARGO) test --locked --lib --test policy --test offline --test catalog --test records
 
 test-release: ## Run optimized tests
 	$(CARGO) test --locked --release

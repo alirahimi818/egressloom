@@ -22,3 +22,16 @@ One UTF-8 JSON request per invocation, 64 KiB maximum input and serialized outpu
 The Rust library returns a new in-memory vault with each successful document. Keep it with that request only. Feed each trusted, non-executable display its own stream; never use this API for commands, tool arguments, URLs or untrusted consumers. Drop streams and the vault on completion, cancellation or error. Stored mapping values are zeroized on drop, not every copy of input or display text. No durable storage or cross-process recovery. The CLI discards the vault immediately; self-test exercises restoration internally.
 
 Limits: 1,024 mappings, 64 KiB of original values per vault, 1 MiB input and output per stream. Unknown tokens stay literal. Identity binding, expiry timers and provider event sequencing belong to future runtime work.
+
+## Trusted records
+
+Use a schema chosen by the operator, never supplied by the incoming document. The schema is a small EgressLoom field map, not the JSON Schema standard. Its root must be a nonempty object. Example:
+
+    ./egressloom-offline inspect-record --schema record-schema.json < record.json
+    ./egressloom-offline inspect-record --schema record-schema.json --policy deny.json < record.json
+
+The bundled example masks the entire family name, street and city regardless of language. Only detected spans in the note are masked. The second command denies the complete document because the note contains an email.
+
+- Objects require exactly the declared keys. A single-element schema array describes every item of a list. Empty input lists are accepted. Unexpected keys, missing fields, duplicate keys, type mismatches and non-string leaves reject the document.
+- Use 'mask' for an entire nonempty value, 'scan' for normal detectors, 'ask' to require approval or 'deny' to block. There is no field-level bypass. Pack-level denial and approval still apply under a whole-field mask. No partial record is returned.
+- Field names are preserved, not inspected: use fixed non-sensitive keys. Each string is a separate logical value; scan does not join fragments across fields. This is not name recognition in free text or automatic discovery of address fields. Ordinary inspect still accepts only its original protocol subset.

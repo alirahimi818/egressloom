@@ -1,0 +1,9 @@
+{
+  "people": [
+    {
+      "family_name": "Example",
+      "address": {"street": "Sample Lane 42", "city": "Testville"},
+      "note": "Reply to desk@example.invalid"
+    }
+  ]
+}
