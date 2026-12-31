@@ -32,6 +32,10 @@ fn card(rng: &mut Choices) -> String {
 pub fn sample(id: &str, rng: &mut Choices) -> String {
     let n = rng.below(999_999) + 1;
     match id {
+        "base-person-label" => {
+            format!("{} Example-{n}", rng.pick(&["Léa", "João", "Zoë", "Łucja"]))
+        }
+        "base-address-label" => format!("Sample Lane {}, Testville", n % 1000),
         "base-email" => format!("demo+{n}@{}.invalid", rng.pick(&["lab", "sample", "test"])),
         "de-plate" => format!("{}-XY {}", rng.pick(&["B", "K", "M", "HH"]), n % 9999 + 1),
         "automotive-vin" => format!("TESTABC12DE{n:06}"),

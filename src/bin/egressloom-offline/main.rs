@@ -35,7 +35,7 @@ fn run() -> Result<String, Denial> {
             "egressloom-offline --version\negressloom-offline packs\negressloom-offline self-test\n",
             "egressloom-offline inspect [--policy FILE] < request.json\n",
             "egressloom-offline inspect-record --schema FILE [--policy FILE] < record.json\n",
-            "Default: mask email, German plates and EU IBANs, supported card and VIN candidates. Explicit allow can release originals."
+            "Default: mask labelled names and addresses, email, German plates and EU IBANs, supported card and VIN candidates. Explicit allow can release originals."
         ).into()),
         _=>inspect::run(&args),
     }

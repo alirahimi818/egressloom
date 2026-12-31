@@ -18,11 +18,13 @@ impl Detector for Pattern {
 }
 
 mod iban;
+mod labels;
 mod validators;
 
 /// The lab and offline engine must apply the same candidate validation.
 pub struct PackDetector {
     pattern: Regex,
+    labelled: bool,
     accepts: fn(&str) -> bool,
 }
 
@@ -36,9 +38,14 @@ impl PackDetector {
                 _ => return Err(Denial::Configuration),
             },
         };
-        let source = match (spec.get("pattern"), spec.get("iban")) {
-            (Some(pattern), None) => pattern.as_str().ok_or(Denial::Configuration)?.to_owned(),
-            (None, Some(_)) => iban::pattern(spec)?,
+        let source = match (spec.get("pattern"), spec.get("iban"), spec.get("labels")) {
+            (Some(pattern), None, None) => {
+                pattern.as_str().ok_or(Denial::Configuration)?.to_owned()
+            }
+            (None, Some(_), None) => iban::pattern(spec)?,
+            (None, None, Some(labels)) if spec.get("validator").is_none() => {
+                labels::pattern(labels)?
+            }
             _ => return Err(Denial::Configuration),
         };
         let pattern = regex::RegexBuilder::new(&source)
@@ -48,20 +55,37 @@ impl PackDetector {
         if pattern.is_match("") {
             return Err(Denial::Configuration);
         }
-        Ok(Self { pattern, accepts })
+        Ok(Self {
+            pattern,
+            accepts,
+            labelled: spec.get("labels").is_some(),
+        })
     }
 }
 
 impl Detector for PackDetector {
     fn scan(&self, text: &str) -> Result<FindingSet, Denial> {
-        Ok(FindingSet {
-            inspected: 0..text.len(),
-            spans: self
-                .pattern
+        let spans = if self.labelled {
+            self.pattern
+                .captures_iter(text)
+                .filter_map(|captures| {
+                    let field = captures.get(1)?;
+                    let raw = field.as_str();
+                    let value = raw.trim();
+                    let start = field.start() + raw.len() - raw.trim_start().len();
+                    (!value.is_empty()).then_some(start..start + value.len())
+                })
+                .collect()
+        } else {
+            self.pattern
                 .find_iter(text)
                 .filter(|m| (self.accepts)(m.as_str()))
                 .map(|m| m.range())
-                .collect(),
+                .collect()
+        };
+        Ok(FindingSet {
+            inspected: 0..text.len(),
+            spans,
         })
     }
 }

@@ -1,0 +1,122 @@
+{
+  "id": "base-address-label",
+  "group": "base",
+  "entity": "full-address",
+  "countries": [],
+  "industries": [],
+  "en": "Labelled single-line addresses",
+  "de": "Einzeilige Adressfelder",
+  "labels": {
+    "bg": [
+      "Домашен адрес"
+    ],
+    "cs": [
+      "Adresa bydliště"
+    ],
+    "da": [
+      "Bopælsadresse"
+    ],
+    "de": [
+      "Anschrift",
+      "Wohnadresse",
+      "Lieferadresse"
+    ],
+    "el": [
+      "Διεύθυνση κατοικίας"
+    ],
+    "en": [
+      "Home address",
+      "Street address",
+      "Shipping address",
+      "Billing address"
+    ],
+    "es": [
+      "Dirección postal"
+    ],
+    "et": [
+      "Elukoha aadress"
+    ],
+    "fi": [
+      "Kotiosoite"
+    ],
+    "fr": [
+      "Adresse postale"
+    ],
+    "ga": [
+      "Seoladh baile"
+    ],
+    "hr": [
+      "Kućna adresa"
+    ],
+    "hu": [
+      "Lakcím"
+    ],
+    "it": [
+      "Indirizzo di residenza"
+    ],
+    "lt": [
+      "Namų adresas"
+    ],
+    "lv": [
+      "Dzīvesvietas adrese"
+    ],
+    "mt": [
+      "Indirizz tad-dar"
+    ],
+    "nl": [
+      "Woonadres"
+    ],
+    "pl": [
+      "Adres zamieszkania"
+    ],
+    "pt": [
+      "Morada"
+    ],
+    "ro": [
+      "Adresa de domiciliu"
+    ],
+    "sk": [
+      "Adresa bydliska"
+    ],
+    "sl": [
+      "Naslov prebivališča"
+    ],
+    "sv": [
+      "Bostadsadress"
+    ]
+  },
+  "cases": [
+    [
+      "Home address: 7 Sample Way, Testville",
+      [
+        "7 Sample Way, Testville"
+      ]
+    ],
+    [
+      "Anschrift: Testweg 5, 12345 Teststadt | OK",
+      [
+        "Testweg 5, 12345 Teststadt"
+      ]
+    ],
+    [
+      "Morada=Rua Exemplo 1",
+      [
+        "Rua Exemplo 1"
+      ]
+    ],
+    [
+      "IP address: 192.0.2.1",
+      null
+    ],
+    [
+      "Memory address: 0x1234",
+      null
+    ],
+    [
+      "Shipping address: Sample Road 4\nUnit 3",
+      [
+        "Sample Road 4\nUnit 3"
+      ]
+    ]
+  ]
+}

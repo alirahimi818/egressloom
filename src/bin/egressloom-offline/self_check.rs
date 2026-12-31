@@ -5,17 +5,28 @@ use egressloom::{
 };
 pub(super) fn run() -> Result<(), Denial> {
     let engine = Engine::new(DEFAULT_POLICY)?;
-    let input = r#"{"input":"Grüße: qa@example.invalid / B-AB 1234 / 4111111111111111 / TESTABC12DE345678 / DE00-0000-0000-0000-0000-00 / NL00TEST0000000042"}"#;
-    let (doc, vault) = engine.process(input)?;
+    let samples = [
+        "qa@example.invalid",
+        "B-AB 1234",
+        "4111111111111111",
+        "TESTABC12DE345678",
+        "DE00-0000-0000-0000-0000-00",
+        "NL00TEST0000000042",
+        "Alex Sample",
+        "Testweg 8",
+    ];
+    let original = format!(
+        "Grüße: {}\nFull name: {}\nAnschrift: {}",
+        samples[..6].join(" / "),
+        samples[6],
+        samples[7]
+    );
+    let input = serde_json::json!({"input":original}).to_string();
+    let (doc, vault) = engine.process(&input)?;
     let value = doc.into_value();
     let masked = value["input"].as_str().ok_or(Denial::Incomplete)?;
-    if masked.contains("qa@example.invalid")
-        || masked.contains("B-AB 1234")
-        || masked.contains("4111111111111111")
-        || masked.contains("TESTABC12DE345678")
-        || masked.contains("DE00-0000-0000-0000-0000-00")
-        || masked.contains("NL00TEST0000000042")
-        || masked.matches("[EL_").count() != 6
+    if samples.iter().any(|value| masked.contains(value))
+        || masked.matches("[EL_").count() != samples.len()
     {
         return Err(Denial::Incomplete);
     }
@@ -25,7 +36,7 @@ pub(super) fn run() -> Result<(), Denial> {
         restored.push_str(&display.push(byte)?);
     }
     restored.push_str(&display.finish()?);
-    if restored != "Grüße: qa@example.invalid / B-AB 1234 / 4111111111111111 / TESTABC12DE345678 / DE00-0000-0000-0000-0000-00 / NL00TEST0000000042"
+    if restored != original
         || !matches!(
             engine.process(r#"{"log":"unknown"}"#),
             Err(Denial::Unsupported)

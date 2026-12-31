@@ -1,0 +1,126 @@
+{
+  "id": "base-person-label",
+  "group": "base",
+  "entity": "full-name",
+  "countries": [],
+  "industries": [],
+  "en": "Labelled personal names",
+  "de": "Namen mit Feldbezeichnung",
+  "labels": {
+    "bg": [
+      "Три имена"
+    ],
+    "cs": [
+      "Celé jméno"
+    ],
+    "da": [
+      "Fulde navn"
+    ],
+    "de": [
+      "Vollständiger Name",
+      "Vor- und Nachname",
+      "Nachname",
+      "Vorname"
+    ],
+    "el": [
+      "Ονοματεπώνυμο"
+    ],
+    "en": [
+      "Full name",
+      "First name",
+      "Last name",
+      "Family name",
+      "Surname",
+      "Customer name"
+    ],
+    "es": [
+      "Nombre completo"
+    ],
+    "et": [
+      "Täisnimi"
+    ],
+    "fi": [
+      "Koko nimi"
+    ],
+    "fr": [
+      "Nom complet"
+    ],
+    "ga": [
+      "Ainm iomlán"
+    ],
+    "hr": [
+      "Ime i prezime"
+    ],
+    "hu": [
+      "Teljes név"
+    ],
+    "it": [
+      "Nome e cognome"
+    ],
+    "lt": [
+      "Vardas ir pavardė"
+    ],
+    "lv": [
+      "Vārds un uzvārds"
+    ],
+    "mt": [
+      "Isem u kunjom"
+    ],
+    "nl": [
+      "Volledige naam"
+    ],
+    "pl": [
+      "Imię i nazwisko"
+    ],
+    "pt": [
+      "Nome completo"
+    ],
+    "ro": [
+      "Nume complet"
+    ],
+    "sk": [
+      "Celé meno"
+    ],
+    "sl": [
+      "Ime in priimek"
+    ],
+    "sv": [
+      "Fullständigt namn"
+    ]
+  },
+  "cases": [
+    [
+      " Full name:  Ada Example  ",
+      [
+        "Ada Example"
+      ]
+    ],
+    [
+      "Nachname=Beispiel; Vorname: Léa",
+      [
+        "Beispiel",
+        "Léa"
+      ]
+    ],
+    [
+      "Nom complet： Élise Test",
+      [
+        "Élise Test"
+      ]
+    ],
+    [
+      "Class name: Example",
+      null
+    ],
+    [
+      "full name:   ",
+      null
+    ],
+    [
+      "Please contact Ada Example",
+      [
+        "Ada Example"
+      ]
+    ]
+  ]
+}
