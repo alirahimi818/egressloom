@@ -25,7 +25,15 @@ for file in request.json approval.json deny.json record.json record-schema.json;
 done
 binary="$bundle/egressloom-offline"
 active="$prefix/egressloom-offline"
-cp "$binary" "$active"
+previous=${1:-$binary}
+if test "$#" -gt 0; then
+    test -x "$previous"
+    if cmp -s "$previous" "$binary"; then
+        echo "Expected distinct builds" >&2
+        exit 1
+    fi
+fi
+cp "$previous" "$active"
 ln "$active" "$work/original"
 printf 'preserve\n' > "$prefix/settings"
 
@@ -42,6 +50,7 @@ step() {
 
 assert_original() {
     test "$active" -ef "$work/original"
+    cmp "$active" "$previous"
     test ! -e "$prefix/pending"
     test ! -e "$prefix/candidate"
     test "$(cat "$prefix/settings")" = preserve
@@ -84,6 +93,7 @@ ln "$active" "$work/replacement"
 step verify
 step recover
 test "$active" -ef "$work/replacement"
+cmp "$active" "$binary"
 test ! "$active" -ef "$work/original"
 test ! -e "$prefix/pending"
 test "$(cat "$prefix/settings")" = preserve

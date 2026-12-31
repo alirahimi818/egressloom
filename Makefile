@@ -117,3 +117,7 @@ test-container: ## Probe the built Linux archive in isolated Docker
 
 clean: ## Remove Cargo outputs, reports and the development install
 	$(CARGO) clean
+
+.PHONY: test-upgrade-alpha
+test-upgrade-alpha: ## Rehearse rollback from the current build to pinned alpha.1
+	sh evaluation/deployment/upgrade-alpha.sh
