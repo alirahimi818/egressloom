@@ -27,6 +27,7 @@ pub const PACKS: &[Pack] = &[
     pack!("industry/automotive/automotive-vin.json", OFFLINE),
     pack!("industry/finance/finance-card.json", OFFLINE),
     pack!("industry/finance/finance-iban.json", OFFLINE),
+    pack!("industry/finance/finance-iban-eu.json", OFFLINE),
     pack!("industry/health/health-mrn.json", LAB),
     pack!("industry/insurance/insurance-claim.json", LAB),
 ];

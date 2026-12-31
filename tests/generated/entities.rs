@@ -36,6 +36,7 @@ pub fn sample(id: &str, rng: &mut Choices) -> String {
         "de-plate" => format!("{}-XY {}", rng.pick(&["B", "K", "M", "HH"]), n % 9999 + 1),
         "automotive-vin" => format!("TESTABC12DE{n:06}"),
         "finance-card" => card(rng),
+        "finance-iban-eu" => format!("NL00 TEST 0000 {:04} {:02}", n / 100, n % 100),
         "finance-iban" => format!("DE00 0000 0000 0000 {:04} {:02}", n / 100, n % 100),
         "insurance-claim" => format!("CLM-2026-{n:06}"),
         "health-mrn" => format!("MRN-{n:06}"),

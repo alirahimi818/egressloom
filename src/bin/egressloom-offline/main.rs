@@ -33,7 +33,7 @@ fn run() -> Result<String, Denial> {
             self_check::run()?;
             return Ok("Offline self-test passed: mask, display, denial. No network tested.".into());
         }
-        [cmd] if cmd == "--help" => return Ok("Synthetic JSON only. No network protection.\negressloom-offline packs\negressloom-offline self-test\negressloom-offline inspect [--policy FILE] < request.json\nDefault: mask email, German plates and IBANs, supported card and VIN candidates. Explicit allow can release originals.".into()),
+        [cmd] if cmd == "--help" => return Ok("Synthetic JSON only. No network protection.\negressloom-offline packs\negressloom-offline self-test\negressloom-offline inspect [--policy FILE] < request.json\nDefault: mask email, German plates and EU IBANs, supported card and VIN candidates. Explicit allow can release originals.".into()),
         [cmd] if cmd == "inspect" => DEFAULT_POLICY.to_owned(),
         [cmd, flag, path] if cmd == "inspect" && flag == "--policy" =>
             bounded(File::open(path).map_err(|_| Denial::Configuration)?).map_err(|_| Denial::Configuration)?,

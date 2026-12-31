@@ -1,0 +1,108 @@
+{
+  "id": "finance-iban-eu",
+  "group": "industry",
+  "entity": "iban",
+  "countries": [
+    "AT",
+    "BE",
+    "BG",
+    "CY",
+    "CZ",
+    "DK",
+    "EE",
+    "ES",
+    "FI",
+    "FR",
+    "GR",
+    "HR",
+    "HU",
+    "IE",
+    "IT",
+    "LT",
+    "LU",
+    "LV",
+    "MT",
+    "NL",
+    "PL",
+    "PT",
+    "RO",
+    "SE",
+    "SI",
+    "SK"
+  ],
+  "industries": [
+    "finance"
+  ],
+  "en": "Finance · EU IBANs outside Germany",
+  "de": "Finanzen · EU-IBANs außerhalb Deutschlands",
+  "iban": {
+    "AT": "nnnnnnnnnnnnnnnn",
+    "BE": "nnnnnnnnnnnn",
+    "BG": "aaaannnnnncccccccc",
+    "CY": "nnnnnnnncccccccccccccccc",
+    "CZ": "nnnnnnnnnnnnnnnnnnnn",
+    "DK": "nnnnnnnnnnnnnn",
+    "EE": "nnnnnnnnnnnnnnnn",
+    "ES": "nnnnnnnnnnnnnnnnnnnn",
+    "FI": "nnnnnnnnnnnnnn",
+    "FR": "nnnnnnnnnncccccccccccnn",
+    "GR": "nnnnnnncccccccccccccccc",
+    "HR": "nnnnnnnnnnnnnnnnn",
+    "HU": "nnnnnnnnnnnnnnnnnnnnnnnn",
+    "IE": "aaaannnnnnnnnnnnnn",
+    "IT": "annnnnnnnnncccccccccccc",
+    "LT": "nnnnnnnnnnnnnnnn",
+    "LU": "nnnccccccccccccc",
+    "LV": "aaaaccccccccccccc",
+    "MT": "aaaannnnncccccccccccccccccc",
+    "NL": "aaaannnnnnnnnn",
+    "PL": "nnnnnnnnnnnnnnnnnnnnnnnn",
+    "PT": "nnnnnnnnnnnnnnnnnnnnn",
+    "RO": "aaaacccccccccccccccc",
+    "SE": "nnnnnnnnnnnnnnnnnnnn",
+    "SI": "nnnnnnnnnnnnnnn",
+    "SK": "nnnnnnnnnnnnnnnnnnnn"
+  },
+  "cases": [
+    [
+      "Case: nl00 TEST 0000 0000 42.",
+      [
+        "nl00 TEST 0000 0000 42"
+      ]
+    ],
+    [
+      "Case: FR00-0000-0000-00AB-CDEF-1234-500.",
+      [
+        "FR00-0000-0000-00AB-CDEF-1234-500"
+      ]
+    ],
+    [
+      "Case: PT00000000000000000000000.",
+      [
+        "PT00000000000000000000000"
+      ]
+    ],
+    [
+      "Case: BE00 0000 0000 0000.",
+      [
+        "BE00 0000 0000 0000"
+      ]
+    ],
+    [
+      "NL0012340000000042",
+      null
+    ],
+    [
+      "BE0000000000000",
+      null
+    ],
+    [
+      "PL000000000000000000000000001",
+      null
+    ],
+    [
+      "DE0012345678901234567890",
+      null
+    ]
+  ]
+}

@@ -17,6 +17,7 @@ impl Detector for Pattern {
     }
 }
 
+mod iban;
 mod validators;
 
 /// The lab and offline engine must apply the same candidate validation.
@@ -35,11 +36,15 @@ impl PackDetector {
                 _ => return Err(Denial::Configuration),
             },
         };
-        let pattern =
-            regex::RegexBuilder::new(spec["pattern"].as_str().ok_or(Denial::Configuration)?)
-                .size_limit(1 << 20)
-                .build()
-                .map_err(|_| Denial::Configuration)?;
+        let source = match (spec.get("pattern"), spec.get("iban")) {
+            (Some(pattern), None) => pattern.as_str().ok_or(Denial::Configuration)?.to_owned(),
+            (None, Some(_)) => iban::pattern(spec)?,
+            _ => return Err(Denial::Configuration),
+        };
+        let pattern = regex::RegexBuilder::new(&source)
+            .size_limit(1 << 20)
+            .build()
+            .map_err(|_| Denial::Configuration)?;
         if pattern.is_match("") {
             return Err(Denial::Configuration);
         }
