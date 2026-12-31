@@ -1,5 +1,7 @@
 #[path = "generated/entities.rs"]
 mod entities;
+#[path = "generated/profiles/mod.rs"]
+mod profiles;
 #[path = "generated/prompt.rs"]
 mod prompt;
 #[path = "generated/random.rs"]
@@ -91,8 +93,27 @@ fn generated_matrix() {
     let default = Engine::new(DEFAULT_POLICY).unwrap();
     let deny = Engine::new(r#"{"finance-card":"deny"}"#).unwrap();
     let ask = Engine::new(r#"{"automotive-vin":"ask"}"#).unwrap();
+    let profiles = profiles::Profiles::load();
     let mut total = 0;
     for round in rounds {
+        let cases = match &replay {
+            Some(id) if id.starts_with("v2:") => vec![id.clone()],
+            Some(_) => vec![],
+            None => profiles.cases(seed, round),
+        };
+        for id in cases {
+            let route = id.rsplit_once(':').unwrap().1;
+            let engine = match route {
+                "ask" => &ask,
+                "deny" => &deny,
+                _ => &default,
+            };
+            check(&id, route, profiles.build(&id), engine, &token);
+            total += 1;
+        }
+        if replay.as_ref().is_some_and(|s| s.starts_with("v2:")) {
+            continue;
+        }
         let prefix = format!("v1:{seed:016x}:{round}");
         for route in prompt::ROUTES {
             for size in prompt::SIZES {
@@ -144,5 +165,41 @@ fn same_prompt_across_routes_and_fresh_rounds() {
     assert!(
         prompt::build(derive("v1:00000000000000ab:1:1024"), "input", 1024).original
             != plain.original
+    );
+}
+
+#[test]
+fn language_country_and_domain_are_independent() {
+    let profiles = profiles::Profiles::load();
+    let prefix = "v2:00000000000000ab:0:pl+de:DE:insurance:1024";
+    let p = profiles.build(&format!("{prefix}:input"));
+    assert!(
+        p.original.contains("Köln")
+            && p.original.contains("Szkoda")
+            && p.original.contains("Schadensfall")
+    );
+    for route in ["chat", "tool", "image", "ask", "deny"] {
+        let other = profiles.build(&format!("{prefix}:{route}"));
+        assert!(p.original == other.original && p.expected == other.expected);
+    }
+    let cases = profiles.cases(123, 0);
+    let inputs: Vec<_> = cases.iter().filter(|s| s.ends_with(":input")).collect();
+    let unique = |idx| {
+        inputs
+            .iter()
+            .map(|s| s.split(':').nth(idx).unwrap().split('+').next().unwrap())
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+    };
+    assert!(unique(3) >= 24 && unique(4) >= 27 && unique(5) >= 4);
+    assert_eq!(cases, profiles.cases(123, 0));
+}
+
+#[test]
+fn archived_v1_request_still_replays() {
+    let p = prompt::build(derive("v1:48594d2eb351e9cb:0:8192"), "chat", 8192);
+    assert_eq!(
+        format!("{:x}", Sha256::digest(p.request.to_string().as_bytes())),
+        "195695ae03f43653f7ea42720485925855979db9ae8ea53e052721fc60bd81cb"
     );
 }

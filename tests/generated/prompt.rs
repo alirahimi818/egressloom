@@ -82,6 +82,16 @@ pub fn build(seed: u64, route: &str, size: usize) -> Prompt {
     let tail = context(&mut rng, remaining);
     original.push_str(&tail);
     expected.push_str(&tail);
+    wrap(original, expected, split, route, &mut rng)
+}
+
+pub fn wrap(
+    original: String,
+    expected: String,
+    split: usize,
+    route: &str,
+    rng: &mut Choices,
+) -> Prompt {
     let request = match route {
         "chat" | "image" => {
             let mut parts = vec![
@@ -89,7 +99,7 @@ pub fn build(seed: u64, route: &str, size: usize) -> Prompt {
                 json!({"type":"text","text":&original[split..]}),
             ];
             if route == "image" {
-                parts.insert(rng.below(3), image(&mut rng));
+                parts.insert(rng.below(3), image(rng));
             }
             json!({"messages":[{"role":"user","content":parts}]})
         }
