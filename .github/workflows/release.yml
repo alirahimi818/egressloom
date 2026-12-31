@@ -8,9 +8,14 @@ jobs:
   version:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Validate version tag
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.(0|[1-9][0-9]*))?$ ]]
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "egressloom") | .version')
+          test "$GITHUB_REF_NAME" = "v$version"
   package:
     needs: version
     strategy:
@@ -62,4 +67,4 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" "${files[@]}" SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${flags[@]}" \
-            --notes "Unsigned offline preview for synthetic data. No live network protection."
+            --notes "Unsigned offline CLI for synthetic JSON only. No live network protection. Includes email, German plate, card, VIN and EU IBAN candidate masking. Verify SHA256SUMS before extracting the matching package, then run egressloom-offline self-test. See offline.md in the archive for limitations."

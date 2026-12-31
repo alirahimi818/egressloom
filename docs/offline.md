@@ -2,6 +2,7 @@
 
 Synthetic inputs only. This unsigned local transformation tool never routes traffic. Use the build matching your OS and architecture. From the unpacked directory:
 
+    ./egressloom-offline --version
     ./egressloom-offline packs
     ./egressloom-offline self-test
     ./egressloom-offline inspect < request.json

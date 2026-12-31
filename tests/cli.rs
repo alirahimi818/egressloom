@@ -53,3 +53,13 @@ fn inventory_distinguishes_scope_from_offline_availability() {
         .iter()
         .any(|r| r["id"] == "finance-card" && r["offline"] == true));
 }
+
+#[test]
+fn version_matches_the_package() {
+    let output = cli(&["--version"], b"");
+    assert!(output.status.success() && output.stderr.is_empty());
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap().trim(),
+        concat!("egressloom-offline ", env!("CARGO_PKG_VERSION"))
+    );
+}
