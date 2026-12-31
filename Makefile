@@ -121,3 +121,8 @@ clean: ## Remove Cargo outputs, reports and the development install
 .PHONY: test-upgrade-alpha
 test-upgrade-alpha: ## Rehearse rollback from the current build to pinned alpha.1
 	sh evaluation/deployment/upgrade-alpha.sh
+
+.PHONY: test-clients
+test-clients: ## Rehearse Codex and OpenCode HTTPS probes outside the checkout
+	$(CARGO) build --locked --example client
+	python3 evaluation/client/portable.py "$(OUT)/debug/examples/client"

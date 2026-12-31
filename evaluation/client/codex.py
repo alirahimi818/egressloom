@@ -6,6 +6,7 @@ from pathlib import Path
 import platform
 import re
 from session import supervised
+from discovery import executable, version
 import ssl
 import subprocess
 import tempfile
@@ -17,7 +18,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from opencode import main
 
 ROOT = Path(__file__).resolve().parents[2]
-BINARY = ROOT.parent / ".egressloom-local/.lab/node_modules/.bin/codex"
 HOST = "127.0.0.1"
 PROMPT = "qa@example.invalid / B-AB 1234"
 
@@ -36,7 +36,7 @@ wire_api = "responses"
 request_max_retries = {retries}
 stream_max_retries = 0
 ''')
-    argv = [BINARY, "exec", "--ephemeral", "--skip-git-repo-check",
+    argv = [executable("codex"), "exec", "--ephemeral", "--skip-git-repo-check",
             "--sandbox", "read-only", PROMPT]
     return argv, home, env
 
@@ -161,12 +161,13 @@ def run(trust, *, handler=Destination, retries=0):
 
 def trial(_, *, trust=None, handler=Destination, retries=0):
     start = time.monotonic()
+    client_version = "unknown"
     try:
+        client_version = version("codex")
         record = run(trust, handler=handler, retries=retries)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         record = dict(ok=False, error=type(error).__name__)
-    package = BINARY.resolve().parents[1] / "package.json"
-    return dict(record, id=uuid.uuid4().hex, client="codex", version=json.loads(package.read_text())["version"],
+    return dict(record, id=uuid.uuid4().hex, client="codex", version=client_version,
                 host=platform.platform(), model="gpt-5", login="none", adapter="responses-sse/1",
                 upstream="https" if trust else "http", policy="base-email+de-plate/mask",
                 input_bytes=len(PROMPT.encode()), expected="one masked request and restored display",

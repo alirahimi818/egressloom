@@ -12,14 +12,13 @@ import os
 from pathlib import Path
 import re
 from session import supervised
-import shutil
+from discovery import executable, version
 import subprocess
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parents[2]
-BINARY = ROOT.parent / ".egressloom-local/.lab/node_modules/.bin/opencode"
 HOST = "127.0.0.1"
 PROMPT = "Check qa@example.invalid and B-AB 1234"
 
@@ -38,7 +37,7 @@ def command(home, port, *, prompt=PROMPT, grep=False):
                OPENCODE_DISABLE_AUTOUPDATE="true", OPENCODE_DISABLE_MODELS_FETCH="true",
                HTTP_PROXY="http://127.0.0.1:1", HTTPS_PROXY="http://127.0.0.1:1",
                NO_PROXY="localhost,127.0.0.1")
-    binary = BINARY if BINARY.is_file() else shutil.which("opencode")
+    binary = executable("opencode")
     return [binary, "run", "--pure", "-m", "lab/sample", prompt], work, env
 
 
@@ -146,13 +145,13 @@ def run(handler=Destination, prompt=PROMPT, grep=False, trust=None):
 
 def trial(_, *, handler=Destination, prompt=PROMPT, grep=False, trust=None):
     start = time.monotonic()
+    client_version = "unknown"
     try:
+        client_version = version("opencode")
         record = run(handler, prompt, grep, trust)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         record = dict(ok=False, error=type(error).__name__)
-    package = BINARY.resolve().parents[1] / "package.json"
-    version = json.loads(package.read_text())["version"] if BINARY.is_file() else "PATH"
-    return dict(record, id=uuid.uuid4().hex, client="opencode", version=version,
+    return dict(record, id=uuid.uuid4().hex, client="opencode", version=client_version,
                 upstream="https" if trust else "http", host=platform.platform(), model="sample", login="synthetic", adapter="chat-sse/1",
                 policy="base-email+de-plate/mask", input_bytes=len(prompt.encode()),
                 expected=("masked title, main and grep result, restored display" if grep
