@@ -1,5 +1,5 @@
 //! Offline, synthetic-only policy. No runtime plug-ins, network, or persistence.
-use crate::{adapters, decode, detectors::PackDetector, policy, vault::Vault, Denial};
+use crate::{adapters, decode, detectors::PackDetector, policy, vault::Vault, Denial, Detector};
 
 pub use super::registry::DEFAULT_POLICY;
 use super::registry::{self, Rule};
@@ -9,13 +9,27 @@ use super::ReleasedDocument;
 
 pub struct Engine {
     rules: Vec<(PackDetector, Rule)>,
+    required: Vec<Box<dyn Detector + Send + Sync>>,
 }
 
 impl Engine {
     /// Partial configs retain masking for all omitted packs.
     pub fn new(config: &str) -> Result<Self, Denial> {
         let rules = registry::compile(config)?;
-        Ok(Self { rules })
+        Ok(Self {
+            rules,
+            required: Vec::new(),
+        })
+    }
+
+    /// Attach a trusted in-process detector. Failures never fall back to rules alone.
+    /// Additional findings can only strengthen the built-in policy.
+    pub fn with_required_detector(
+        mut self,
+        detector: impl Detector + Send + Sync + 'static,
+    ) -> Self {
+        self.required.push(Box::new(detector));
+        self
     }
 
     /// The caller must drop this request's vault on completion or cancellation.
@@ -60,6 +74,13 @@ impl Engine {
                     Rule::Mask => masks.extend(hits),
                     Rule::Allow => (),
                 }
+            }
+            for detector in &self.required {
+                let hits = policy::checked_spans(detector.as_ref(), &text)?;
+                if structural && !hits.is_empty() {
+                    return Err(Denial::Policy);
+                }
+                masks.extend(hits);
             }
             // A whole-field mask supersedes narrower matches, never a denial.
             if matches!(field, Field::Mask) && !text.is_empty() {
