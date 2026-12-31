@@ -130,3 +130,12 @@ test-clients: ## Rehearse Codex and OpenCode HTTPS probes outside the checkout
 .PHONY: test-clients-linux
 test-clients-linux: ## Build fresh Linux fixtures and run without external networking
 	sh evaluation/client/linux/test.sh
+
+CLIENT ?= codex
+doctor: export CLIENT := $(CLIENT)
+.PHONY: doctor test-doctor
+doctor: ## Check one trusted client on PATH (CLIENT=codex or opencode)
+	$(CARGO) run --locked --quiet --bin egressloom-doctor -- "$$CLIENT"
+
+test-doctor: ## Exercise the isolated client compatibility command
+	$(CARGO) test --locked --test doctor

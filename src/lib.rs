@@ -10,3 +10,6 @@ pub(crate) use core::policy;
 pub use core::policy::{inspect, Action, Denial, Detector, FindingSet, ReleasedText};
 pub use core::{detectors, vault};
 pub use engine::{inspect_document, offline, ReleasedDocument};
+
+#[cfg(unix)]
+pub mod launcher;
