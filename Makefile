@@ -111,7 +111,7 @@ baseline: panel ## Verify deterministic local panel output
 	$(CARGO) run --locked --bin egressloom -- --check
 
 panel: ## Generate the local coverage panel report
-	$(CARGO) run --locked --bin egressloom
+	$(CARGO) run --locked --bin egressloom -- --panel
 
 check: lint test baseline ## Run the same checks as branch CI
 	$(CARGO) test --locked --features routes --lib --example client --test launch

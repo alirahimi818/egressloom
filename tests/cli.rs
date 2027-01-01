@@ -103,3 +103,32 @@ fn record_cli_fails_closed_without_echoing_input() {
         assert!(!error.contains("Testville") && !error.contains("private marker"));
     }
 }
+
+#[test]
+fn unified_cli_never_generates_reports_implicitly_or_echoes_stale_content() {
+    let dir = std::env::temp_dir().join(format!("cli-{:016x}", getrandom::u64().unwrap()));
+    std::fs::create_dir(&dir).unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_egressloom"))
+            .current_dir(&dir)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    for arg in ["--panel", "--check"] {
+        let result = run(&[arg]);
+        assert_eq!(result.status.code(), Some(1));
+        assert!(!String::from_utf8_lossy(&result.stderr).contains("panicked"));
+    }
+    std::fs::create_dir(dir.join("panel")).unwrap();
+    let path = dir.join("panel/results.js");
+    std::fs::write(&path, "private marker").unwrap();
+    assert_eq!(run(&[]).status.code(), Some(2));
+    let stale = run(&["--check"]);
+    assert_eq!(stale.status.code(), Some(1));
+    assert!(!String::from_utf8_lossy(&stale.stderr).contains("private marker"));
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "private marker");
+    assert!(run(&["--panel"]).status.success());
+    assert!(run(&["--check"]).status.success());
+    std::fs::remove_dir_all(dir).unwrap();
+}
