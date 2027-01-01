@@ -20,6 +20,8 @@ const LAB: bool = false;
 
 pub const PACKS: &[Pack] = &[
     pack!("base/base-email.json", OFFLINE),
+    pack!("base/base-git-identity.json", OFFLINE),
+    pack!("base/base-secret-assignment.json", OFFLINE),
     pack!("base/base-person-label.json", OFFLINE),
     pack!("base/base-address-label.json", OFFLINE),
     pack!("country/de/de-plate.json", OFFLINE),

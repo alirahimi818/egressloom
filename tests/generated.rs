@@ -145,6 +145,8 @@ fn generated_matrix() {
             let mut rng = random::Choices::new(derive(&id));
             let value = entities::sample(name, &mut rng);
             let input = match name {
+                "base-git-identity" => format!("commit {:08x}\n{value}\n", rng.below(999999)),
+                "base-secret-assignment" => format!("@@ -1 +1 @@\n-{value}\n+removed"),
                 "base-person-label" => format!("Full name: {value} | verified"),
                 "base-address-label" => format!("Anschrift: {value}\r\nOK"),
                 _ => serde_json::json!({"note":format!("demo {}: <{value}>",rng.below(10000))})

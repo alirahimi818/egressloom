@@ -32,6 +32,20 @@ fn card(rng: &mut Choices) -> String {
 pub fn sample(id: &str, rng: &mut Choices) -> String {
     let n = rng.below(999_999) + 1;
     match id {
+        "base-git-identity" => format!(
+            "{}: {} Sample <fixture-{n}@example.invalid>",
+            rng.pick(&["Author", "Commit", "Co-authored-by", "Signed-off-by"]),
+            rng.pick(&["Zoë", "Łucja", "Jules", "Johann"])
+        ),
+        "base-secret-assignment" => format!(
+            "{}fixture-{n:06}-only",
+            rng.pick(&[
+                "API_KEY=",
+                "Authorization: Bearer ",
+                "client_secret = ",
+                "AUTH_TOKEN="
+            ])
+        ),
         "base-person-label" => {
             format!("{} Example-{n}", rng.pick(&["Léa", "João", "Zoë", "Łucja"]))
         }

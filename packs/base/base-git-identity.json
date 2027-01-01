@@ -1,0 +1,11 @@
+{
+  "id":"base-git-identity","group":"base","entity":"full-name","countries":[],"industries":[],
+  "en":"Git author and attribution lines","de":"Git-Autoren und Mitwirkende",
+  "pattern":"(?im)^[ \\t+-]*(?:author|committer|commit|co-authored-by|signed-off-by|reviewed-by|acked-by):?[ \\t]+[^<>\\r\\n]+[ \\t]+<[^<>\\r\\n]+>",
+  "cases":[
+    ["Author:     Fixture Author <dev@example.invalid>",["Author:     Fixture Author <dev@example.invalid>"]],
+    ["    Co-authored-by: Zoë Demo <zoe@example.invalid>",["    Co-authored-by: Zoë Demo <zoe@example.invalid>"]],
+    ["committer Demo Dev <dev@localhost> 1000000000 +0100",["committer Demo Dev <dev@localhost>"]],
+    ["AuthorDate: Thu Jan 1",null],["commit 1234567",null]
+  ]
+}
