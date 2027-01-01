@@ -121,7 +121,7 @@ fn check(text: &str, originals: &[&str], mask: &Engine, deny: &Engine) {
 #[test]
 fn deleted_file_contents_and_commit_metadata_are_protected_on_each_route() {
     let fixture = Fixture::new();
-    let contact = format!("archive-{:08x}@example.invalid", getrandom::u32().unwrap());
+    let contact = format!("Müller-{:08x}@bücher.invalid", getrandom::u32().unwrap());
     let secret = format!("fixture-only-{:016x}", getrandom::u64().unwrap());
     let file = fixture.0.join("sample.txt");
     fs::write(

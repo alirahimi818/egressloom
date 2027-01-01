@@ -1,6 +1,61 @@
-{"id":"base-email","group":"base","entity":"email","countries":[],"industries":[],"en":"Email addresses","de":"E-Mail-Adressen","pattern":"(?i)[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}","cases":[
-["{\"reply_to\":\"qa+471@example.invalid\"}",["qa+471@example.invalid"]],
-["grep: owner=a@example.invalid; cc=b@example.invalid",["a@example.invalid","b@example.invalid"]],
-["Contact <Alex.Test@Example.invalid>.",["Alex.Test@Example.invalid"]],
-["Müller@international.invalid",["Müller@international.invalid"]],
-["@team please review the deployment",null],["npm install @scope/module",null]]}
+{
+  "id": "base-email",
+  "group": "base",
+  "entity": "email",
+  "countries": [],
+  "industries": [],
+  "en": "Email addresses",
+  "de": "E-Mail-Adressen",
+  "pattern": "[\\p{L}\\p{M}\\p{N}._%+-][\\p{L}\\p{M}\\p{N}._%+'’-]*@[\\p{L}\\p{M}\\p{N}.-]+\\.(?:(?i:xn--)[a-zA-Z0-9-]+|\\p{L}[\\p{L}\\p{M}]+)",
+  "cases": [
+    [
+      "{\"reply_to\":\"qa+471@example.invalid\"}",
+      [
+        "qa+471@example.invalid"
+      ]
+    ],
+    [
+      "grep: owner=a@example.invalid; cc=b@example.invalid",
+      [
+        "a@example.invalid",
+        "b@example.invalid"
+      ]
+    ],
+    [
+      "Contact <Alex.Test@Example.invalid>.",
+      [
+        "Alex.Test@Example.invalid"
+      ]
+    ],
+    [
+      "Müller@international.invalid",
+      [
+        "Müller@international.invalid"
+      ]
+    ],
+    [
+      "@team please review the deployment",
+      null
+    ],
+    [
+      "npm install @scope/module",
+      null
+    ],
+    [
+      "To: <Zoë+lab@bücher.invalid>.",
+      [
+        "Zoë+lab@bücher.invalid"
+      ]
+    ],
+    [
+      "Δοκιμή@παράδειγμα.δοκιμή",
+      [
+        "Δοκιμή@παράδειγμα.δοκιμή"
+      ]
+    ],
+    [
+      "@scope/package.invalid",
+      null
+    ]
+  ]
+}
