@@ -4,6 +4,13 @@ use egressloom::launcher::Demo;
 use std::net::Ipv4Addr;
 
 pub(super) fn run(client: &str, port: u16, ca: &str) -> Result<(), &'static str> {
+    use egressloom::settings::Routes;
+    let routes = match std::env::var_os("EGRESSLOOM_SETTINGS") {
+        Some(file) => Routes::load(std::path::Path::new(&file)),
+        None => Routes::demo_defaults(),
+    }
+    .map_err(|_| "invalid-settings")?;
+    let timeout = routes.resolve(client).map_err(|_| "route-disabled")?;
     let mode = match client {
         "claude" => Mode::Claude,
         "codex" => Mode::Codex,
@@ -21,7 +28,7 @@ pub(super) fn run(client: &str, port: u16, ca: &str) -> Result<(), &'static str>
     bridge.bind(demo.authorization(), demo.workspace()?);
     let watch = session.clone();
     let worker = std::thread::spawn(move || serve(server, bridge, watch));
-    let result = demo.run();
+    let result = demo.run(timeout);
     session.stop();
     let delivered = worker.join().map_err(|_| "listener")?;
     result?;

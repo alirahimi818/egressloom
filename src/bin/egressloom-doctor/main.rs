@@ -28,11 +28,28 @@ fn probe(_: &str) -> ExitCode {
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [flag, path] = args.as_slice() {
+        if flag == "--check-settings" {
+            return match egressloom::settings::Routes::load(std::path::Path::new(path)) {
+                Ok(routes) => {
+                    println!(
+                        "{}",
+                        serde_json::json!({"enabled": routes.enabled().collect::<Vec<_>>(), "protected":false})
+                    );
+                    ExitCode::SUCCESS
+                }
+                Err(_) => {
+                    eprintln!("Invalid or unreadable route settings.");
+                    ExitCode::from(2)
+                }
+            };
+        }
+    }
     if let [arg] = args.as_slice() {
         match arg.to_str() {
             Some(client @ ("codex" | "opencode" | "claude")) => return probe(client),
             Some("--help") => {
-                println!("Usage: egressloom-doctor codex|opencode|claude\nRuns the selected trusted client on PATH with --version. No traffic protection.");
+                println!("Usage: egressloom-doctor codex|opencode|claude\n       egressloom-doctor --check-settings FILE\nRuns the selected trusted client on PATH with --version. No traffic protection.");
                 return ExitCode::SUCCESS;
             }
             _ => {}

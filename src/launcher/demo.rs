@@ -110,7 +110,10 @@ stream_max_retries = 0
         Zeroizing::new(format!("Bearer {}", self.key.as_str()))
     }
 
-    pub fn run(mut self) -> Result<(), &'static str> {
+    pub fn run(mut self, timeout: Duration) -> Result<(), &'static str> {
+        if !(Duration::from_secs(5)..=Duration::from_secs(45)).contains(&timeout) {
+            return Err("invalid-timeout");
+        }
         // Only a short fixed reply is expected. A descendant retaining stdout
         // must not hold the launcher open after the direct child exits.
         let (reader, writer) = UnixStream::pair().map_err(|_| "display")?;
@@ -121,7 +124,7 @@ stream_max_retries = 0
             .spawn()
             .map_err(|_| "launch")?;
         drop(self.command);
-        let deadline = Instant::now() + Duration::from_secs(30);
+        let deadline = Instant::now() + timeout;
         loop {
             match child.try_wait() {
                 Ok(Some(status)) if status.success() => break,

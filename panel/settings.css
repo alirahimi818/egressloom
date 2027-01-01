@@ -1,0 +1,60 @@
+:focus-visible { outline: 3px solid #1974b4; outline-offset: 3px; }
+.views { display: flex; gap: 24px; margin-top: 21px; border-bottom: 1px solid #ccd9d3; }
+.views a { padding: 10px 0; color: #506761; text-decoration: none; font-weight: 600; font-size: 15px; }
+.views a:hover { color: #006553; }
+.views [aria-current] { color: #006553; box-shadow: inset 0 -3px #08745f; }
+.route-heading, .export-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.route-heading { margin: 32px 0 6px; }
+.route-heading h1 { margin: 0; }
+#draft-tag { font-size: 13px; font-weight: 650; color: #735212; background: #faedce; border-radius: 6px; padding: 4px 9px; }
+.routes { overflow: visible; }
+.routes .row { flex-wrap: wrap; }
+.route {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.3fr) 132px;
+  padding: 19px 18px; gap: 14px; align-items: center;
+}
+.route + .route { border-top: 1px solid #e5ece8; }
+.route small { display: block; font-size: 13px; }
+.route code { font-size: 14px; overflow-wrap: anywhere; }
+.route .client { display: flex; align-items: center; gap: 12px; font-weight: 650; min-width: 0; }
+.route .client small { font-weight: 450; }
+.route .client input { margin: 0; flex: none; width: 21px; height: 21px; }
+.route input[type=number] {
+  margin: 3px 0 0; border: 1px solid #b5c8c0; border-radius: 7px;
+  font: inherit; color: inherit; padding: 4px 6px 4px 10px; height: 37px; width: 92px;
+}
+.route input[type=number]:invalid { border-color: #b62f21; background: #fff3ef; }
+.route.unavailable { background: #f5f7f6; color: #566a63; }
+.route.unavailable:last-child { border-radius: 0 0 14px 14px; }
+.route.unavailable .client { grid-column: span 2; cursor: default; }
+.route.unavailable > small { grid-column: span 2; }
+.export-tools { margin-top: 18px; justify-content: space-between; }
+.export-tools button { min-height: 42px; font-weight: 600; }
+#client-export { background: #076753; border-color: #076753; color: white; }
+#client-export:hover { background: #104c40; }
+.export-tools button:disabled { opacity: .6; cursor: default; }
+#client-feedback { display: block; min-height: 24px; margin: 9px 0; }
+.run-demo { background: #113d36; color: white; padding: 20px 22px; border-radius: 14px; }
+.run-demo p { color: #d3ebe4; font-size: 14px; margin: 4px 0 0; }
+.run-demo code:not(:empty) {
+  display: block; margin-top: 13px; padding: 12px 14px; background: #0b302b;
+  color: #9af4d3; border-radius: 8px; overflow-wrap: anywhere; font-size: 14px; user-select: all;
+}
+@media (max-width: 750px) {
+  .route { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .route .client { grid-column: span 2; }
+  .route label { min-width: 0; }
+  .route .timeout { grid-column: 2; grid-row: 1; justify-self: end; }
+  .route:not(.unavailable) .client { grid-column: 1; }
+  .views { gap: 16px; }
+  .views a { font-size: 14px; }
+}
+@media (max-width: 410px) {
+  body { padding-inline: 14px; }
+  .route { padding: 14px; }
+  .route .timeout { grid-column: span 2; grid-row: auto; justify-self: start; }
+  .route:not(.unavailable) .client { grid-column: span 2; }
+  .export-tools button { width: 100%; }
+  .views a { flex: 1; }
+}

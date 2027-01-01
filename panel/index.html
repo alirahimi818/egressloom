@@ -8,9 +8,38 @@ button,select{background:white;border:1px solid #c9d6d1;color:inherit;padding:8p
 button:hover{background:#e2f5ee}h1{font-size:clamp(28px,5vw,41px);letter-spacing:-.04em;margin:38px 0 4px}p{margin:0 0 22px;color:#51655f}
 .summary{background:#113d36;color:white;padding:22px 26px;border-radius:18px}strong{font-size:36px;font-variant-numeric:tabular-nums}progress{width:100%;height:13px;accent-color:#70e1bd}section{margin-top:22px;border:1px solid #dae2dd;border-radius:14px;background:white;overflow:hidden}h2{font-size:17px;margin:0}section .row{padding:14px 18px;border-bottom:1px solid #e8edea}section .row:last-child{border:0}label{cursor:pointer;flex:1}input{accent-color:#00715f;width:19px;height:19px;vertical-align:middle;margin-right:10px}small{color:#49645f}footer{margin-top:24px} .tools{flex-wrap:wrap} @media(max-width:550px){section .row{flex-wrap:wrap}label{min-width:100%}.summary .row{display:block}}
 </style>
+<link rel="stylesheet" href="settings.css">
 <header><span><b>≋</b> EgressLoom</span><select id="lang" aria-label="Language / Sprache"><option value="en">English</option><option value="de">Deutsch</option></select></header>
+<nav class="views" aria-label="EgressLoom">
+  <a id="lab-link" href="#coverage" aria-current="page">Coverage lab</a>
+  <a id="clients-link" href="#clients">Client settings</a>
+</nav>
+<main>
+<div id="coverage">
 <h1 id="title"></h1><p id="note"></p>
 <div class="summary" aria-live="polite"><div class="row"><strong id="score"></strong><span id="counts"></span></div><progress id="bar"></progress><div id="quality"></div></div>
-<main></main><footer class="tools"><button id="reset"></button><small id="status"></small></footer>
+<div id="pack-groups"></div><footer class="tools"><button id="reset"></button><small id="status"></small></footer>
+</div>
+<form id="clients" hidden>
+  <div class="route-heading"><h1 id="client-title"></h1><span id="draft-tag"></span></div>
+  <p id="client-note"></p>
+  <section class="routes" aria-labelledby="route-title">
+    <div class="row"><h2 id="route-title"></h2><small id="route-count" aria-live="polite"></small></div>
+    <div id="client-list"></div>
+  </section>
+  <div class="export-tools">
+    <button id="client-reset" type="button"></button>
+    <button id="client-export" type="submit"></button>
+  </div>
+  <small id="client-feedback" role="status"></small>
+  <aside class="run-demo" aria-labelledby="demo-title">
+    <h2 id="demo-title"></h2>
+    <p id="demo-help"></p>
+    <code id="demo-command" dir="ltr"></code>
+  </aside>
+</form>
+</main>
 <script src="results.js"></script><script src="panel.js"></script>
+<script src="../packs/clients/catalog.js"></script>
+<script src="settings.js"></script>
 </html>

@@ -26,3 +26,14 @@ python3 evaluation/client/tools.py --tls
 python3 evaluation/client/order.py
 python3 evaluation/client/codex_faults.py
 python3 evaluation/client/faults.py
+
+# No CA, listener or client should be needed to reject a disabled route.
+cat > "$HOME/routes.json" <<'JSON'
+{"schema":1,"routes":{"claude":{"enabled":false,"provider":"anthropic","model":"claude-test","timeout_seconds":30}}}
+JSON
+egressloom-doctor --check-settings "$HOME/routes.json"
+if EGRESSLOOM_SETTINGS="$HOME/routes.json" target/debug/examples/client 1 --launch claude --ca missing > "$HOME/output" 2> "$HOME/error"; then
+    exit 1
+fi
+test ! -s "$HOME/output"
+grep -qx 'Synthetic launch stopped: route-disabled' "$HOME/error"

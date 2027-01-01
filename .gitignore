@@ -35,6 +35,9 @@ __pycache__/
 .codex/*
 
 
+# Local client preferences exported by the offline panel
+/routes.json
+
 # Private workspace and generated reports
 /archive/
 /PLAN.md

@@ -149,6 +149,9 @@ test-user-install: package ## Test the POSIX user installer in disposable homes
 
 .PHONY: demo-client
 demo-client: export CLIENT := $(CLIENT)
+ifneq ($(origin SETTINGS),undefined)
+demo-client: export EGRESSLOOM_SETTINGS := $(SETTINGS)
+endif
 demo-client: ## Run one local synthetic TLS demo (CLIENT=codex, opencode or claude)
 	$(CARGO) build --locked --example client
 	python3 evaluation/client/native.py "$(OUT)/debug/examples/client" "$$CLIENT"
@@ -160,3 +163,8 @@ test-client-controls: ## Verify preflight refusal and cancellation without real 
 .PHONY: test-bridge
 test-bridge: ## Check native per-launch credential isolation
 	$(CARGO) test --locked --example client
+
+.PHONY: check-settings
+check-settings: export SETTINGS := $(SETTINGS)
+check-settings: ## Validate SETTINGS=routes.json without starting clients
+	$(CARGO) run --locked --quiet --bin egressloom-doctor -- --check-settings "$$SETTINGS"

@@ -29,7 +29,7 @@ function render() {
   byId('quality').textContent = sum(results.filter(r=>enabled.has(r.id)),'alarms')+' / '+sum(results,'negative')+' '+t[8];
   byId('reset').textContent=t[9];
   byId('status').textContent=t[10];
-  const main=document.querySelector('main');
+  const main=byId('pack-groups');
   main.replaceChildren();
   ['base','country','industry'].forEach((group,i)=>{
     const rows=results.filter(r=>r.group===group);

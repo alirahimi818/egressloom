@@ -47,6 +47,8 @@ def trial(binary, client, trust, scratch, wrong_ca=False):
     handler, expected = ROUTES[client]
     env = dict(PATH=os.pathsep.join([str(executable(client).parent), os.environ["PATH"]]),
                HOME=str(scratch), TMPDIR=str(scratch))
+    if "EGRESSLOOM_SETTINGS" in os.environ:
+        env["EGRESSLOOM_SETTINGS"] = str(Path(os.environ["EGRESSLOOM_SETTINGS"]).absolute())
     with Observer(("127.0.0.1", 0), handler) as server:
         server.workspace = "egressloom-probe-"
         server.records = []
