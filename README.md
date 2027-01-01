@@ -74,6 +74,24 @@ provider. A passing result verifies that exchange, not a live provider connectio
 
 ## Installers
 
+### Homebrew on macOS
+
+Build the beta locally from pinned source instead of downloading the
+unnotarized DMG. Homebrew installs Rust as a build dependency.
+
+```bash
+brew tap alirahimi818/egressloom https://github.com/alirahimi818/egressloom.git
+brew trust --formula alirahimi818/egressloom/egressloom
+brew install alirahimi818/egressloom/egressloom
+egressloom self-test
+open "$(brew --prefix egressloom)/libexec/EgressLoom.app"
+```
+
+The app lives in Homebrew, not Applications. You can drag it to the Dock.
+See [Homebrew installation](packaging/README.md#homebrew) for upgrades and removal.
+
+### Direct downloads
+
 [Beta 2 downloads and checksums](https://github.com/alirahimi818/egressloom/releases/tag/v0.1.0-beta.2)
 include a local panel and CLI. The panel opens in your browser. The packages
 are not publisher-signed or notarized. Do not bypass OS security warnings.

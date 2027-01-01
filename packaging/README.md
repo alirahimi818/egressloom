@@ -23,6 +23,29 @@ then run `unpacked/Payload/bin/egressloom self-test`. System installation
 requires administrator privileges. This preview is not notarized. Do not
 disable Gatekeeper. There is no bundled uninstaller yet.
 
+### Homebrew
+
+Follow the [installation commands](../README.md#homebrew-on-macos).
+The tap is this repository, not a separate Homebrew repository. Review
+[the formula](../Formula/egressloom.rb) before trusting it. On older Homebrew
+versions without `brew trust`, omit that line. The first build needs internet
+access for the source archive, Rust and locked Cargo dependencies. Intel
+systems without a Homebrew Rust bottle may need a long toolchain build.
+
+The formula installs the Rust CLI on PATH and keeps the app in its own
+prefix. It does not replace a copy installed from the DMG or change Gatekeeper.
+If you also installed the CLI-only PKG, resolve any conflicting CLI path before
+linking; do not overwrite unrelated executables.
+
+```sh
+brew test alirahimi818/egressloom/egressloom
+brew update && brew upgrade alirahimi818/egressloom/egressloom
+brew uninstall alirahimi818/egressloom/egressloom
+brew untap alirahimi818/egressloom
+```
+
+Upgrade and removal are alternatives. Neither deletes your route settings.
+
 ## Linux
 
 The release installer selects APT or DNF on x86_64, verifies the downloaded
