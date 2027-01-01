@@ -25,6 +25,27 @@ jobs:
         with:
           persist-credentials: false
       - run: make test-release bench report
+      - name: Exercise the installed CLI on the hosted OS
+        shell: bash
+        run: |
+          set -euo pipefail
+          make test-install
+          npm ci --prefix evaluation/client/linux --no-audit --no-fund
+          export PATH="$PWD/evaluation/client/linux/node_modules/.bin:$PATH"
+          export HOME="$(mktemp -d "$RUNNER_TEMP/egressloom.XXXXXXXX")"
+          mkdir "$HOME/bundle"
+          cp target/release/egressloom examples/offline/install.sh "$HOME/bundle/"
+          sh "$HOME/bundle/install.sh" install egressloom
+          app="$HOME/.local/bin/egressloom"
+          "$app" self-test
+          for client in codex opencode claude; do
+            "$app" doctor "$client"
+            "$app" self-test "$client"
+            python3 evaluation/client/native.py "$app" "$client" --self-test
+          done
+          sh "$HOME/bundle/install.sh" uninstall egressloom
+          test ! -e "$app"
+          test ! -e "$HOME/.local/bin/.egressloom.owner"
       - name: Run expanded matrix
         env:
           EL_ROUNDS: ${{ inputs.rounds }}
