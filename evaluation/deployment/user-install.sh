@@ -70,6 +70,7 @@ cmp owner "$marker"
 # An owned filename alone is insufficient authority to remove a changed file.
 mv "$active" saved
 cp original "$active"
+refuse replace 'changed executable'
 refuse uninstall 'changed executable'
 refuse install 'changed executable'
 cmp original "$active"
@@ -87,6 +88,7 @@ rm "$marker"
 ln -s "$work/owner" "$marker"
 refuse uninstall 'marker symlink'
 refuse install 'marker symlink'
+refuse replace 'marker symlink'
 test -L "$marker"
 cmp "$active" "$bundle/$name"
 rm "$marker"
@@ -121,6 +123,29 @@ done
 # A second complete cycle must work with existing unrelated files.
 installer install
 installed
+# A staged success followed by an installed failure restores both original inodes.
+ln "$active" previous
+ln "$marker" previous-owner
+cat > "$bad/$name" <<'SCRIPT'
+#!/bin/sh
+case "$0" in *.lock/*) ;; *) exit 1 ;; esac
+echo 'Offline self-test passed: mask, display, denial. No network tested.'
+SCRIPT
+refuse replace 'installed self-test failure' "$bad"
+test "$active" -ef previous
+test "$marker" -ef previous-owner
+installed
+absent "$bin/.$name.lock"
+rm previous previous-owner
+
+# Exercise an explicit update and return to the original trusted bundle.
+printf '%s\n' '#!/bin/sh' 'echo "Offline self-test passed: mask, display, denial. No network tested."' > "$bad/$name"
+installer replace "$bad"
+cmp "$active" "$bad/$name"
+installer replace
+installed
+absent "$bin/.$name.lock"
+
 # Change bytes without replacing the inode or altering permissions. Restore
 # in place so the original receipt can authorize a legitimate uninstall.
 ln "$active" identity

@@ -23,7 +23,11 @@ Keep the extracted installer for removal. No PATH, login profile, service or
 proxy changes are made. The installer needs a real home directory, hard links
 and sha256sum or shasum. It checks a staged copy before installing. It refuses
 collisions and will not uninstall a changed executable or an unmatched receipt.
-Remove the existing version before installing another. The hidden receipt is a
+To update, run `sh install.sh replace` from the new trusted bundle. To roll
+back, repeat with the previous trusted bundle. Keep both archives. Replacement
+checks ownership, swaps the executable without an uninstall gap and restores
+the previous binary and receipt if the installed self-test fails. The two
+files are not a single crash-atomic transaction. The hidden receipt is a
 local change check, not a publisher signature. A hard interruption can leave a
 lock under ~/.local/bin; inspect the lock, receipt and binary before manual
 recovery. Never run this script with sudo. Windows uses the portable CLI only.
