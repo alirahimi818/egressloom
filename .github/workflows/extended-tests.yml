@@ -46,6 +46,38 @@ jobs:
           sh "$HOME/bundle/install.sh" uninstall egressloom
           test ! -e "$app"
           test ! -e "$HOME/.local/bin/.egressloom.owner"
+      - name: Verify the native PKG on the disposable macOS runner
+        if: runner.os == 'macOS'
+        run: |
+          set -eu
+          make package FORMAT=pkg
+          test ! -e /usr/local/bin/egressloom
+          sudo installer -pkg target/egressloom-*.pkg -target /
+          cmp target/release/egressloom /usr/local/bin/egressloom
+          /usr/local/bin/egressloom self-test
+          /usr/local/bin/egressloom doctor --check-settings
+      - name: Build native Linux packages and the offline Windows MSI
+        if: runner.os == 'Linux'
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y rpm gcc-mingw-w64-x86-64-posix wixl msitools
+          rustup target add x86_64-pc-windows-gnu
+          make package FORMAT=deb
+          make package FORMAT=rpm
+          make package FORMAT=msi
+          rpm -qpl target/*.rpm | grep -Fx /usr/bin/egressloom
+          sudo dpkg -i target/*.deb
+          /usr/bin/egressloom self-test
+          sudo dpkg --purge egressloom
+          test ! -e /usr/bin/egressloom
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: runner.os == 'Linux'
+        with:
+          name: windows-msi-test
+          path: target/*-x64.msi
+          retention-days: 1
+          if-no-files-found: error
       - name: Run expanded matrix
         env:
           EL_ROUNDS: ${{ inputs.rounds }}
@@ -66,3 +98,31 @@ jobs:
         with:
           persist-credentials: false
       - run: make test-clients-linux
+  windows-installer:
+    needs: extended
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v7
+        with:
+          name: windows-msi-test
+      - name: Install, check and remove the per-user offline CLI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $msi = (Get-Item ./*-x64.msi).FullName
+          $app = Join-Path $env:LOCALAPPDATA 'EgressLoom/egressloom.exe'
+          if (Test-Path $app) { throw 'Unexpected existing installation' }
+          function Invoke-PreviewInstaller($operation) {
+            $process = Start-Process msiexec.exe -ArgumentList "$operation `"$msi`" /qn /norestart" -PassThru -Wait
+            if ($process.ExitCode -ne 0) { throw "Installer exit: $($process.ExitCode)" }
+          }
+          Invoke-PreviewInstaller '/i'
+          try {
+            & $app self-test
+            & $app doctor --check-settings
+          } finally {
+            Invoke-PreviewInstaller '/x'
+          }
+          if (Test-Path $app) { throw 'Uninstall left the executable behind' }
