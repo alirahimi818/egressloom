@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import ssl
+import subprocess
 import sys
 import tempfile
 import threading
@@ -71,15 +72,21 @@ def main():
     parser.add_argument("binary", type=Path)
     parser.add_argument("client", choices=("codex", "opencode"))
     parser.add_argument("--wrong-ca", action="store_true")
+    parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()
+    if not 1 <= args.repeat <= 1000:
+        parser.error("--repeat must be between 1 and 1000")
     print(f"{args.client}: disposable profile, local synthetic TLS only. Ctrl-C cancels.",
           file=sys.stderr, flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         trust = Path(tmp).resolve()
         certificates(trust)
-        scratch = trust / "scratch"
-        scratch.mkdir()
-        return int(not trial(args.binary.absolute(), args.client, trust, scratch, args.wrong_ca))
+        failed = False
+        for _ in range(args.repeat):
+            with tempfile.TemporaryDirectory(dir=trust) as scratch:
+                failed |= not trial(args.binary.absolute(), args.client, trust,
+                                    Path(scratch), args.wrong_ca)
+        return int(failed)
 
 
 if __name__ == "__main__":
@@ -87,3 +94,7 @@ if __name__ == "__main__":
         sys.exit(main())
     except KeyboardInterrupt:
         sys.exit(130)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        # Never echo command arguments, child diagnostics or host paths.
+        print(json.dumps(dict(ok=False, error=type(error).__name__)))
+        sys.exit(1)

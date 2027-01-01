@@ -30,6 +30,17 @@ class Rehearsal(unittest.TestCase):
         self.argv = [sys.executable, directory / "portable.py", client,
                      "--doctor", self.doctor, "--client", "codex"]
 
+    def test_native_missing_dependency_has_no_path_or_traceback(self):
+        # The isolated PATH has no openssl. A setup failure is not a TLS denial.
+        native = Path(self.argv[1]).with_name("native.py")
+        result = subprocess.run([sys.executable, native, self.root / "private", "codex",
+                                 "--wrong-ca"], env=self.env, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout), {"ok": False, "error": "FileNotFoundError"})
+        self.assertNotIn(str(self.root).encode(), result.stderr)
+        self.assertNotIn(b"Traceback", result.stderr)
+        self.assertEqual(list(self.scratch.iterdir()), [])
+
     def test_incompatible_client_never_starts_route(self):
         self.doctor.write_text("""#!/bin/sh
 echo '{"probe":{"status":"unsupported-version"}}'
