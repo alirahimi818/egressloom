@@ -74,17 +74,17 @@ provider. A passing result verifies that exchange, not a live provider connectio
 
 ## Installers
 
-[Beta 1 downloads and checksums](https://github.com/alirahimi818/egressloom/releases/tag/v0.1.0-beta.1)
+[Beta 2 downloads and checksums](https://github.com/alirahimi818/egressloom/releases/tag/v0.1.0-beta.2)
 include a local panel and CLI. The panel opens in your browser. The packages
 are not publisher-signed or notarized. Do not bypass OS security warnings.
 
-- **macOS:** open the [universal DMG](https://github.com/alirahimi818/egressloom/releases/download/v0.1.0-beta.1/egressloom-0.1.0-beta.1-universal.dmg) and drag EgressLoom to Applications.
-- **Windows x64:** run [Setup](https://github.com/alirahimi818/egressloom/releases/download/v0.1.0-beta.1/egressloom-0.1.0-beta.1-windows-x64-setup.exe), then open EgressLoom from Start.
+- **macOS:** open the [universal DMG](https://github.com/alirahimi818/egressloom/releases/download/v0.1.0-beta.2/egressloom-0.1.0-beta.2-universal.dmg) and drag EgressLoom to Applications.
+- **Windows x64:** run [Setup](https://github.com/alirahimi818/egressloom/releases/download/v0.1.0-beta.2/egressloom-0.1.0-beta.2-windows-x64-setup.exe), then open EgressLoom from Start.
 - **Linux x86_64:** use APT or DNF on a recent distribution. Review the
   [installer](packaging/linux/install.sh) before running the release script:
 
 ```bash
-curl -fsSL https://github.com/alirahimi818/egressloom/releases/download/v0.1.0-beta.1/install.sh | bash
+curl -fsSL https://github.com/alirahimi818/egressloom/releases/download/v0.1.0-beta.2/install.sh | bash
 ```
 
 See the [package guide](packaging/README.md) for manual installation, local

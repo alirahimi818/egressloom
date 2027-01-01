@@ -1,6 +1,6 @@
 # Desktop beta and CLI packages
 
-The [beta release](https://github.com/alirahimi818/egressloom/releases/tag/v0.1.0-beta.1)
+The [beta release](https://github.com/alirahimi818/egressloom/releases/tag/v0.1.0-beta.2)
 includes desktop installers and portable offline archives. Desktop entries open
 a local HTML report in your browser, not a background firewall. No publisher
 signature or notarization is provided. Verify SHA256SUMS before use; do not
