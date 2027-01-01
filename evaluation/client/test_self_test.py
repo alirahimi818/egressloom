@@ -13,7 +13,9 @@ class Sequence(unittest.TestCase):
         self.root = Path(tmp.name)
 
     def test_order_and_stop_at_first_failure(self):
-        for index, expected in enumerate(("initial", "disabled", "untrusted", "cancel", "recovery", None)):
+        phases = ["initial", "disabled", "untrusted", "redirect", "outage",
+                  "ambiguous", "cancel", "recovery"]
+        for index, expected in enumerate([*phases, None]):
             calls = []
 
             def run(scratch, phase, home):
@@ -24,7 +26,7 @@ class Sequence(unittest.TestCase):
                 return len(calls) != index + 1
 
             self.assertEqual(verify(run, self.root, "claude"), expected)
-            self.assertEqual(calls, ["initial", "disabled", "untrusted", "cancel", "recovery"][:index + 1])
+            self.assertEqual(calls, phases[:index + 1])
             self.assertFalse(any(self.root.iterdir()))
 
     def test_settings_changes_fail_even_if_route_passed(self):

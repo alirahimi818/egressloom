@@ -1,4 +1,4 @@
-"""Verify delivery, denial, trust failure, cancellation and fresh recovery."""
+"""Verify isolated delivery, refusal, transport failures, cancellation and recovery."""
 from pathlib import Path
 import tempfile
 
@@ -19,7 +19,8 @@ def verify(run, root, client):
         content = b"# synthetic parent\n" if client == "codex" else b"{}\n"
         config.write_bytes(content)
         original = inventory(home)
-        for phase in ("initial", "disabled", "untrusted", "cancel", "recovery"):
+        for phase in ("initial", "disabled", "untrusted", "redirect", "outage",
+                      "ambiguous", "cancel", "recovery"):
             with tempfile.TemporaryDirectory(dir=root) as scratch:
                 passed = run(Path(scratch), phase, home)
             current = inventory(home)

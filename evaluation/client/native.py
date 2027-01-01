@@ -62,7 +62,20 @@ def trial(binary, client, trust, scratch, phase="initial", home=None):
     handler, expected = ROUTES[client]
     wrong_ca = phase == "untrusted"
 
+    failures = {"redirect": 307, "outage": 503, "ambiguous": 200}
+
     class Witness(handler):
+        def do_POST(self):
+            if self.path == "/unexpected":
+                self.server.redirected = True
+                self.send_error(403)
+                return
+            super().do_POST()
+
+        def do_GET(self):
+            self.server.redirected = True
+            self.send_error(403)
+
         def do_HEAD(self):
             self.send_response(204 if self.path == "/health" else 404)
             self.end_headers()
@@ -73,7 +86,18 @@ def trial(binary, client, trust, scratch, phase="initial", home=None):
                 self.server.owner.close()
                 # Give the reader time to revoke display before replying.
                 time.sleep(0.15)
+            if code == 200 and phase in failures:
+                self.server.injected += 1
+                super().send_response(failures[phase], message)
+                if phase == "redirect":
+                    self.send_header("Location", "/unexpected")
+                return
             super().send_response(code, message)
+
+        def end_headers(self):
+            if phase == "ambiguous" and self.command == "POST":
+                self.send_header("Content-Type", "application/json")
+            super().end_headers()
 
     env = dict(PATH=os.pathsep.join([str(executable(client).parent), os.environ["PATH"]]),
                HOME=str(home or scratch), TMPDIR=str(scratch))
@@ -89,6 +113,8 @@ def trial(binary, client, trust, scratch, phase="initial", home=None):
     with Observer(("127.0.0.1", 0), Witness) as server:
         server.workspace = "egressloom-probe-"
         server.records = []
+        server.injected = 0
+        server.redirected = False
         nonce = secrets.token_hex(32)
         server.provider_key = "fixture-" + nonce
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -121,6 +147,12 @@ def trial(binary, client, trust, scratch, phase="initial", home=None):
         ok = (server.revoked and result.returncode == 1 and not result.stdout and clean
               and b"Synthetic launch stopped: cancelled" in result.stderr.splitlines()
               and bool(routes) and all(r["valid"] for r in server.records))
+    if phase in failures:
+        ok = (result.returncode == 1 and not result.stdout and clean
+              and not server.redirected and not server.rejected
+              and server.injected == len(routes) > 0
+              and b"fixture rejected: 502" in result.stderr.splitlines()
+              and all(r["valid"] for r in server.records))
     if wrong_ca:
         ok = (result.returncode == 1 and not result.stdout and clean
               and not routes and server.rejected > 0)

@@ -128,13 +128,12 @@ impl Transport {
             .header("Accept", "text/event-stream")
             .send(payload.as_bytes())
             .map_err(|_| 502u16)?;
+        // An ambiguous stream type must never reach a provider adapter.
+        let mut types = reply.headers().get_all("content-type").iter();
         if reply.status() != 200
             || reply.headers().contains_key("content-encoding")
-            || reply
-                .headers()
-                .get("content-type")
-                .and_then(|v| v.to_str().ok())
-                != Some("text/event-stream")
+            || types.next().and_then(|v| v.to_str().ok()) != Some("text/event-stream")
+            || types.next().is_some()
         {
             return Err(502);
         }
