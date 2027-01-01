@@ -122,6 +122,18 @@ pub fn restore(vault: &Vault, body: &[u8]) -> Result<Vec<u8>, Denial> {
     Ok(std::mem::take(&mut *out))
 }
 
+#[cfg(all(unix, feature = "routes"))]
+pub(crate) fn synthetic(text: &str) -> Result<Vec<u8>, Denial> {
+    let mut out = Vec::new();
+    for event in [created(), added(), delta(text)]
+        .into_iter()
+        .chain(terminal(text))
+    {
+        emit(&mut out, &event)?;
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 #[path = "../../../tests/unit/adapters/responses/stream.rs"]
 mod tests;

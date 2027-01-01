@@ -1,6 +1,6 @@
 //! Fixed loopback destination, optional private trust root, bounded SSE response.
 use super::lifecycle::Lifecycle;
-use egressloom::decode::MAX_BYTES;
+use crate::decode::MAX_BYTES;
 use std::time::Duration;
 use zeroize::Zeroizing;
 const RESPONSE_LIMIT: u64 = 1024 * 1024;
@@ -25,18 +25,32 @@ impl Transport {
     pub(super) fn new(
         session: Lifecycle,
         port: u16,
-        ca: Option<&str>,
+        ca: Option<&std::path::Path>,
         path: &str,
         auth: Option<&'static str>,
-    ) -> Self {
+    ) -> Result<Self, &'static str> {
         let mut config = ureq::Agent::config_builder()
             .proxy(None)
             .max_redirects(0)
             .timeout_global(Some(Duration::from_secs(3)));
         let scheme = if let Some(path) = ca {
+            use std::io::Read;
             use ureq::tls::{Certificate, RootCerts, TlsConfig};
-            let pem = std::fs::read(path).expect("fixture CA file");
-            let cert = Certificate::from_pem(&pem).expect("fixture CA certificate");
+            if !path.is_file() {
+                return Err("trust-root");
+            }
+            let file = std::fs::File::open(path).map_err(|_| "trust-root")?;
+            if !file.metadata().is_ok_and(|m| m.is_file()) {
+                return Err("trust-root");
+            }
+            let mut pem = Vec::new();
+            file.take(16385)
+                .read_to_end(&mut pem)
+                .map_err(|_| "trust-root")?;
+            if pem.len() > 16384 {
+                return Err("trust-root");
+            }
+            let cert = Certificate::from_pem(&pem).map_err(|_| "trust-root")?;
             let tls = TlsConfig::builder()
                 .root_certs(RootCerts::from([cert]))
                 .build();
@@ -46,13 +60,13 @@ impl Transport {
             "http"
         };
         let http = config.build().new_agent();
-        Self {
+        Ok(Self {
             session,
             auth: Auth::Legacy(auth),
             http,
             messages: path == "/v1/messages?beta=true",
             destination: format!("{scheme}://127.0.0.1:{port}{path}"),
-        }
+        })
     }
 
     // Only the supervised TLS fixture accepts a fresh witness credential.
@@ -139,5 +153,5 @@ impl Transport {
 }
 
 #[cfg(all(test, unix))]
-#[path = "../../tests/unit/client/transport.rs"]
+#[path = "../../../tests/unit/client/transport.rs"]
 mod tests;

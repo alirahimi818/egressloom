@@ -10,7 +10,8 @@ fn witness_authentication_is_tls_only_and_never_falls_back() {
         None,
         "/v1/responses",
         Some("Bearer synthetic"),
-    );
+    )
+    .unwrap();
     assert!(transport.authenticate(nonce.as_bytes()).is_err());
     assert_eq!(transport.send(&json!({})), Err(403));
     // Exercise local validation only. No sockets or trust roots are needed.

@@ -31,21 +31,21 @@ setup: ## Fetch locked Rust dependencies
 	$(CARGO) fetch --locked
 
 build: ## Build debug binaries
-	$(CARGO) build --locked --bins
+	$(CARGO) build --locked --features routes --bins
 
-release: ## Build optimized host CLI locally (no tag or publication)
-	$(CARGO) build --locked --release --bin $(CLI)
+release: ## Build the unified CLI locally (no tag or publication)
+	$(CARGO) build --locked --release --features routes --bin egressloom
 
-install: build ## Install a tested debug CLI under target/dev/bin
+install: build ## Install the unified development CLI under target/dev/bin
 	@set -eu; mkdir -p "$(DEV)"; stage=$$(mktemp "$(DEV)/.cli.XXXXXXXX"); \
 	trap 'rm -f "$$stage"' EXIT; \
-	install -m 755 "$(OUT)/debug/$(CLI)" "$$stage"; \
-	"$$stage" self-test; mv -f "$$stage" "$(DEV)/$(CLI)"
+	install -m 755 "$(OUT)/debug/egressloom" "$$stage"; \
+	"$$stage" self-test; mv -f "$$stage" "$(DEV)/egressloom"
 
 reload: install ## Recompile and atomically refresh the local CLI
 
 uninstall: ## Remove only the local development CLI
-	rm -f "$(DEV)/$(CLI)"
+	rm -f "$(DEV)/egressloom"
 
 self-test: export CLIENT := $(CLIENT)
 ifneq ($(origin SETTINGS),undefined)
@@ -58,8 +58,8 @@ ifneq ($(origin SETTINGS),undefined)
 endif
 	$(CARGO) run --quiet --locked --bin $(CLI) -- self-test
 else
-	$(CARGO) build --locked --example client
-	python3 evaluation/client/native.py "$(OUT)/debug/examples/client" "$$CLIENT" --self-test
+	$(CARGO) build --locked --features routes --bin egressloom
+	python3 evaluation/client/native.py "$(OUT)/debug/egressloom" "$$CLIENT" --self-test
 endif
 
 inspect: ## Inspect synthetic INPUT with optional POLICY
@@ -79,7 +79,7 @@ fmt: ## Format Rust sources
 
 lint: ## Check formatting and Clippy without editing
 	$(CARGO) fmt --all -- --check
-	$(CARGO) clippy --locked --all-targets -- -D warnings
+	$(CARGO) clippy --locked --all-targets --features routes -- -D warnings
 
 test: ## Run the development test suite
 	$(CARGO) test --locked
@@ -114,20 +114,22 @@ panel: ## Generate the local coverage panel report
 	$(CARGO) run --locked --bin egressloom
 
 check: lint test baseline ## Run the same checks as branch CI
-	$(CARGO) test --locked --example client
+	$(CARGO) test --locked --features routes --lib --example client --test launch
 	python3 evaluation/client/test_portable.py
 	python3 evaluation/client/test_self_test.py
 
 package: ## Create the local unsigned native archive
 	sh examples/offline/package.sh
 
-test-install: ## Rehearse installation, upgrade, rollback and removal
+test-install: release ## Rehearse installation, upgrade, rollback and removal
 	sh evaluation/deployment/offline.sh
 	sh evaluation/deployment/upgrade.sh
 	@set -eu; host=$$(rustc -vV | sed -n 's/^host: //p'); \
 	work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	tar -xzf "$(OUT)/egressloom-offline-$$host.tar.gz" -C "$$work"; \
-	sh evaluation/deployment/user-install.sh "$$work"
+	sh evaluation/deployment/user-install.sh "$$work"; \
+	cp "$(OUT)/release/egressloom" "$$work/egressloom"; \
+	sh evaluation/deployment/user-install.sh "$$work" egressloom
 
 clean: ## Remove Cargo outputs, reports and the development install
 	$(CARGO) clean
@@ -141,7 +143,7 @@ doctor: export CLIENT := $(CLIENT)
 doctor: export SETTINGS := $(SETTINGS)
 doctor: ## Validate SETTINGS or check one trusted CLIENT version on PATH
 ifneq ($(origin SETTINGS),undefined)
-	$(CARGO) run --locked --quiet --bin egressloom-doctor -- --check-settings "$$SETTINGS"
+	$(CARGO) run --locked --quiet --bin egressloom -- doctor --check-settings "$$SETTINGS"
 else
-	$(CARGO) run --locked --quiet --bin egressloom-doctor -- "$${CLIENT:-codex}"
+	$(CARGO) run --locked --quiet --bin egressloom -- doctor "$${CLIENT:-codex}"
 endif

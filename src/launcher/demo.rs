@@ -110,7 +110,18 @@ stream_max_retries = 0
         Zeroizing::new(format!("Bearer {}", self.key.as_str()))
     }
 
-    pub fn run(mut self, timeout: Duration) -> Result<(), &'static str> {
+    pub fn run(self, timeout: Duration) -> Result<(), &'static str> {
+        self.run_until(timeout, || false)
+    }
+
+    pub(crate) fn run_until(
+        mut self,
+        timeout: Duration,
+        cancelled: impl Fn() -> bool,
+    ) -> Result<(), &'static str> {
+        if cancelled() {
+            return Err("cancelled");
+        }
         if !(Duration::from_secs(5)..=Duration::from_secs(45)).contains(&timeout) {
             return Err("invalid-timeout");
         }
@@ -129,11 +140,13 @@ stream_max_retries = 0
             match child.try_wait() {
                 Ok(Some(status)) if status.success() => break,
                 Ok(Some(_)) => return Err("client-failed"),
-                Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(20)),
+                Ok(None) if !cancelled() && Instant::now() < deadline => {
+                    thread::sleep(Duration::from_millis(20))
+                }
                 _ => {
                     let _ = child.kill();
                     let _ = child.wait();
-                    return Err("timeout");
+                    return Err(if cancelled() { "cancelled" } else { "timeout" });
                 }
             }
         }

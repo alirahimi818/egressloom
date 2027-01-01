@@ -1,4 +1,4 @@
-"""One positive route, an untrusted destination, then a fresh recovery."""
+"""Verify delivery, denial, trust failure, cancellation and fresh recovery."""
 from pathlib import Path
 import tempfile
 
@@ -19,9 +19,9 @@ def verify(run, root, client):
         content = b"# synthetic parent\n" if client == "codex" else b"{}\n"
         config.write_bytes(content)
         original = inventory(home)
-        for phase, wrong_ca in (("initial", False), ("untrusted", True), ("recovery", False)):
+        for phase in ("initial", "disabled", "untrusted", "cancel", "recovery"):
             with tempfile.TemporaryDirectory(dir=root) as scratch:
-                passed = run(Path(scratch), wrong_ca, home)
+                passed = run(Path(scratch), phase, home)
             current = inventory(home)
             if (original.keys() != current.keys()
                     or any((old.st_ino, old.st_mtime_ns, old.st_mode) !=

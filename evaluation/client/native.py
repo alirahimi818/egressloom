@@ -1,5 +1,6 @@
 """Independent destination and scope checks for the native Rust demo."""
 import argparse
+from http.client import HTTPSConnection
 from http.server import ThreadingHTTPServer
 import json
 import os
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 import claude
 import codex
@@ -45,13 +47,46 @@ ROUTES = {
 }
 
 
-def trial(binary, client, trust, scratch, wrong_ca=False, home=None):
+def health(port, trust):
+    connection = HTTPSConnection("127.0.0.1", port, timeout=3,
+                                 context=ssl.create_default_context(cafile=str(trust / "trusted.pem")))
+    try:
+        connection.request("HEAD", "/health")
+        if connection.getresponse().status != 204:
+            raise ValueError
+    finally:
+        connection.close()
+
+
+def trial(binary, client, trust, scratch, phase="initial", home=None):
     handler, expected = ROUTES[client]
+    wrong_ca = phase == "untrusted"
+
+    class Witness(handler):
+        def do_HEAD(self):
+            self.send_response(204 if self.path == "/health" else 404)
+            self.end_headers()
+
+        def send_response(self, code, message=None):
+            if phase == "cancel" and code == 200 and not self.server.revoked:
+                self.server.revoked = True
+                self.server.owner.close()
+                # Give the reader time to revoke display before replying.
+                time.sleep(0.15)
+            super().send_response(code, message)
+
     env = dict(PATH=os.pathsep.join([str(executable(client).parent), os.environ["PATH"]]),
                HOME=str(home or scratch), TMPDIR=str(scratch))
     if "EGRESSLOOM_SETTINGS" in os.environ:
         env["EGRESSLOOM_SETTINGS"] = str(Path(os.environ["EGRESSLOOM_SETTINGS"]).absolute())
-    with Observer(("127.0.0.1", 0), handler) as server:
+    if phase == "disabled":
+        # A known valid, disabled entry excludes all other clients too.
+        disabled = trust / "disabled.json"
+        disabled.write_text(json.dumps({"schema": 1, "routes": {"claude": {
+            "enabled": False, "provider": "anthropic", "model": "claude-test", "timeout_seconds": 30
+        }}}))
+        env["EGRESSLOOM_SETTINGS"] = str(disabled)
+    with Observer(("127.0.0.1", 0), Witness) as server:
         server.workspace = "egressloom-probe-"
         server.records = []
         nonce = secrets.token_hex(32)
@@ -63,8 +98,15 @@ def trial(binary, client, trust, scratch, wrong_ca=False, home=None):
         worker.start()
         ca = trust / ("other.pem" if wrong_ca else "trusted.pem")
         try:
-            result = run_group([binary, str(server.server_port), "--launch", client,
-                                "--ca", ca], env, scratch, stdin=nonce.encode("ascii"))
+            health(server.server_port, trust)
+            read_fd, write_fd = os.pipe()
+            with os.fdopen(read_fd, "rb") as control, os.fdopen(write_fd, "wb", buffering=0) as owner:
+                server.owner = owner
+                server.revoked = False
+                owner.write(nonce.encode("ascii") + b"\n")
+                result = run_group([binary, "launch", client, "--port", str(server.server_port),
+                                    "--ca", ca], env, scratch, stdin=control)
+            health(server.server_port, trust)
         finally:
             server.shutdown()
             worker.join()
@@ -72,11 +114,18 @@ def trial(binary, client, trust, scratch, wrong_ca=False, home=None):
     clean = not any(scratch.iterdir())
     ok = (result.returncode == 0 and result.stdout == b"Synthetic display verified\n"
           and clean and server.rejected == 0 and routes == expected and all(r["valid"] for r in server.records))
+    if phase == "disabled":
+        ok = (result.returncode == 1 and not result.stdout and clean and not routes
+              and not server.rejected and result.stderr == b"Synthetic launch stopped: route-disabled\n")
+    if phase == "cancel":
+        ok = (server.revoked and result.returncode == 1 and not result.stdout and clean
+              and b"Synthetic launch stopped: cancelled" in result.stderr.splitlines()
+              and bool(routes) and all(r["valid"] for r in server.records))
     if wrong_ca:
         ok = (result.returncode == 1 and not result.stdout and clean
               and not routes and server.rejected > 0)
     print(json.dumps(dict(client=client, ok=ok, requests=len(routes), clean=clean,
-                          wrong_ca=wrong_ca, rejected=server.rejected)), flush=True)
+                          wrong_ca=wrong_ca, phase=phase, rejected=server.rejected)), flush=True)
     return ok
 
 
@@ -99,8 +148,8 @@ def main():
         trust = Path(tmp).resolve()
         certificates(trust)
         if args.self_test:
-            def run(scratch, wrong_ca, home):
-                return trial(args.binary.absolute(), args.client, trust, scratch, wrong_ca, home)
+            def run(scratch, phase, home):
+                return trial(args.binary.absolute(), args.client, trust, scratch, phase, home)
 
             failed_phase = verify(run, trust, args.client)
             print(json.dumps(dict(client=args.client, ok=failed_phase is None,
@@ -110,7 +159,7 @@ def main():
         for _ in range(args.repeat):
             with tempfile.TemporaryDirectory(dir=trust) as scratch:
                 failed |= not trial(args.binary.absolute(), args.client, trust,
-                                    Path(scratch), args.wrong_ca)
+                                    Path(scratch), "untrusted" if args.wrong_ca else "initial")
         return int(failed)
 
 

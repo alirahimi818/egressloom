@@ -12,15 +12,15 @@ import tempfile
 from discovery import executable
 
 
-def run_group(argv, env, home, *, stdin=None):
+def run_group(argv, env, home, *, stdin=subprocess.DEVNULL):
     # The fixture, bridge and CLI share a new process group. On interruption
     # do not leave a listener or worker holding a disposable home open.
     with subprocess.Popen(argv, env=env, cwd=home, start_new_session=True,
-                          stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
+                          stdin=stdin,
                           stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL) as child:
+                          stderr=subprocess.PIPE if stdin != subprocess.DEVNULL else subprocess.DEVNULL) as child:
         try:
-            stdout, _ = child.communicate(input=stdin, timeout=60)
+            stdout, errors = child.communicate(timeout=60)
         except (KeyboardInterrupt, subprocess.TimeoutExpired):
             try:
                 os.killpg(child.pid, signal.SIGKILL)
@@ -28,7 +28,7 @@ def run_group(argv, env, home, *, stdin=None):
                 pass
             child.wait()
             raise
-        return subprocess.CompletedProcess(argv, child.returncode, stdout)
+        return subprocess.CompletedProcess(argv, child.returncode, stdout, errors)
 
 
 def rehearse(name, root, doctor=None):

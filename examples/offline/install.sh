@@ -1,5 +1,5 @@
 #!/bin/sh
-# Unsigned offline preview. Operates only in the current user's trusted home.
+# Unsigned CLI preview. Operates only in the current user's trusted home.
 set -eu
 set -f
 umask 077
@@ -10,7 +10,11 @@ fail() { printf '%s\n' "$1" >&2; exit 1; }
 absent() { [ ! -e "$1" ] && [ ! -L "$1" ]; }
 regular() { [ ! -L "$1" ] && [ -f "$1" ]; }
 
-[ "$#" = 1 ] || fail 'Usage: sh install.sh install|uninstall'
+case "$#" in
+    1) name=egressloom-offline ;;
+    2) [ "$2" = egressloom ] || fail 'Unknown installation target.'; name=egressloom ;;
+    *) fail 'Usage: sh install.sh install|uninstall [egressloom]' ;;
+esac
 case "$1" in install|uninstall) action=$1 ;; *) fail 'Usage: sh install.sh install|uninstall' ;; esac
 [ "$(id -u)" != 0 ] || fail 'Run as a regular user, without sudo.'
 case ${HOME:-} in /*) ;; *) fail 'An absolute HOME is required.' ;; esac
@@ -18,7 +22,6 @@ home=$HOME
 while [ "${home%/}" != "$home" ]; do home=${home%/}; done
 [ -d "$home" ] && [ ! -L "$home" ] || fail 'Expected a real home directory.'
 bin=$home/.local/bin
-name=egressloom-offline
 target=$bin/$name
 owner=$bin/.$name.owner
 lock=$bin/.$name.lock
@@ -59,7 +62,7 @@ record() {
     # Globbing is disabled. Read inode, permissions and uid; ignore link count.
     # shellcheck disable=SC2086
     set -- $metadata
-    printf 'egressloom-offline-v1 %s %s %s %s\n' "$1" "$2" "$4" "${digest%% *}"
+    printf '%s-v1 %s %s %s %s\n' "$name" "$1" "$2" "$4" "${digest%% *}"
 }
 
 if [ "$action" = install ]; then
@@ -76,7 +79,7 @@ if [ "$action" = install ]; then
     # Same-filesystem hard links publish complete files without replacing names.
     ln "$receipt" "$bin/"
     ln "$staged" "$bin/"
-    printf 'Installed %s (offline preview only).\n' "$target"
+    printf 'Installed %s (preview only).\n' "$target"
 else
     if ! regular "$target" || ! regular "$owner"; then
         fail 'Missing or unsafe binary or receipt.'

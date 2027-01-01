@@ -19,8 +19,9 @@ impl Lifecycle {
     }
 
     #[cfg(unix)]
-    pub(super) fn stop(&self) {
-        *self.0.lock().unwrap() = true;
+    // Only one caller can commit completion before owner revocation.
+    pub(super) fn stop(&self) -> bool {
+        !std::mem::replace(&mut *self.0.lock().unwrap(), true)
     }
 
     pub(super) fn cancelled(&self) -> bool {

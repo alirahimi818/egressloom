@@ -6,9 +6,13 @@ case ${1-} in
     /*) bundle=$1 ;;
     *) echo "Usage: sh user-install.sh /absolute/path/to/unpacked-bundle" >&2; exit 2 ;;
 esac
-test "$#" -eq 1
+case "$#" in
+    1) name=egressloom-offline ;;
+    2) test "$2" = egressloom; name=egressloom ;;
+    *) exit 2 ;;
+esac
 test -r "$bundle/install.sh"
-test -x "$bundle/egressloom-offline"
+test -x "$bundle/$name"
 work=$(mktemp -d "${TMPDIR:-/tmp}/egressloom-user.XXXXXXXX")
 work=$(cd "$work" && pwd -P)
 trap 'rm -rf "$work"' EXIT
@@ -16,14 +20,17 @@ trap 'exit 1' HUP INT TERM
 cd "$work"
 home="$work/test home"
 bin="$home/.local/bin"
-active="$bin/egressloom-offline"
-marker="$bin/.egressloom-offline.owner"
+active="$bin/$name"
+marker="$bin/.$name.owner"
 mkdir "$home"
 printf 'preserve settings\n' > original
 cp original "$home/.profile"
 
 installer() {
-    env -i HOME="$home" PATH=/usr/bin:/bin TMPDIR="$work" sh "${2:-$bundle}/install.sh" "$1"
+    script=${2:-$bundle}/install.sh
+    set -- "$1"
+    if test "$name" = egressloom; then set -- "$1" "$name"; fi
+    env -i HOME="$home" PATH=/usr/bin:/bin TMPDIR="$work" sh "$script" "$@"
 }
 
 refuse() {
@@ -45,9 +52,9 @@ installed() {
     test ! -L "$active"
     test -f "$marker"
     test ! -L "$marker"
-    cmp "$active" "$bundle/egressloom-offline"
+    cmp "$active" "$bundle/$name"
     cmp original "$home/.profile"
-    result=$(env -i HOME="$home" PATH="$bin" egressloom-offline self-test)
+    result=$(env -i HOME="$home" PATH="$bin" "$name" self-test)
     test "$result" = 'Offline self-test passed: mask, display, denial. No network tested.'
 }
 
@@ -72,7 +79,7 @@ ln -s "$work/saved" "$active"
 refuse uninstall 'executable symlink to identical binary'
 refuse install 'executable symlink'
 test -L "$active"
-cmp saved "$bundle/egressloom-offline"
+cmp saved "$bundle/$name"
 rm "$active"
 mv saved "$active"
 
@@ -81,7 +88,7 @@ ln -s "$work/owner" "$marker"
 refuse uninstall 'marker symlink'
 refuse install 'marker symlink'
 test -L "$marker"
-cmp "$active" "$bundle/egressloom-offline"
+cmp "$active" "$bundle/$name"
 rm "$marker"
 refuse uninstall 'unowned identical binary'
 refuse install 'unowned identical binary'
@@ -104,8 +111,8 @@ for status in 0 1; do
     if test "$status" = 1; then
         message='Offline self-test passed: mask, display, denial. No network tested.'
     fi
-    printf '#!/bin/sh\necho "%s"\nexit %s\n' "$message" "$status" > "$bad/egressloom-offline"
-    chmod 700 "$bad/egressloom-offline"
+    printf '#!/bin/sh\necho "%s"\nexit %s\n' "$message" "$status" > "$bad/$name"
+    chmod 700 "$bad/$name"
     refuse install "invalid self-test (exit $status)" "$bad"
     test "$(ls -A "$bin")" = keep
     cmp original "$bin/keep"
@@ -124,8 +131,8 @@ refuse uninstall 'same-inode content change'
 test "$active" -ef identity
 cmp altered "$active"
 cmp owner "$marker"
-absent "$bin/.egressloom-offline.lock"
-cat "$bundle/egressloom-offline" > "$active"
+absent "$bin/.$name.lock"
+cat "$bundle/$name" > "$active"
 test "$active" -ef identity
 rm identity
 installer uninstall

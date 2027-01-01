@@ -16,6 +16,23 @@ getrandom = "0.3"
 zeroize = "1"
 sha2 = "0.10"
 
+[features]
+routes = ["dep:tiny_http", "dep:ureq"]
+
+[[example]]
+name = "client"
+required-features = ["routes"]
+
+[dependencies.tiny_http]
+optional = true
+version = "0.12"
+default-features = false
+
+[dependencies.ureq]
+optional = true
+version = "3"
+default-features = false
+features = ["rustls"]
+
 [dev-dependencies]
 tiny_http = { version = "0.12", default-features = false }
-ureq = { version = "3", default-features = false, features = ["rustls"] }

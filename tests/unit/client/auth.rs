@@ -17,7 +17,7 @@ fn post(mode: Mode, credentials: &[&str]) -> Request {
 #[test]
 fn private_routes_reject_missing_duplicate_public_and_previous_credentials() {
     for mode in [Mode::Codex, Mode::Text, Mode::Claude] {
-        let mut bridge = Bridge::new(1, None, mode, Lifecycle::default());
+        let mut bridge = Bridge::new(1, None, mode, Lifecycle::default()).unwrap();
         let previous = "Bearer previous";
         let current = "Bearer current";
         for key in [previous, current] {
@@ -40,7 +40,7 @@ fn private_routes_reject_missing_duplicate_public_and_previous_credentials() {
 
 #[test]
 fn private_fields_cannot_be_forwarded_as_content() {
-    let mut bridge = Bridge::new(1, None, Mode::Text, Lifecycle::default());
+    let mut bridge = Bridge::new(1, None, Mode::Text, Lifecycle::default()).unwrap();
     bridge.bind(
         zeroize::Zeroizing::new("Bearer local-session-value".into()),
         "/tmp/quoted\"home".into(),
@@ -57,7 +57,7 @@ fn private_fields_cannot_be_forwarded_as_content() {
 #[test]
 fn authenticated_clients_cannot_supply_a_provider_key() {
     for mode in [Mode::Claude, Mode::Codex, Mode::Text] {
-        let mut bridge = Bridge::new(1, None, mode, Lifecycle::default());
+        let mut bridge = Bridge::new(1, None, mode, Lifecycle::default()).unwrap();
         bridge.bind(
             zeroize::Zeroizing::new("Bearer local".into()),
             "/tmp/fixture".into(),

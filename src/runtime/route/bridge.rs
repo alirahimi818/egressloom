@@ -1,5 +1,5 @@
 use super::{lifecycle::Lifecycle, transport::Transport};
-use egressloom::{
+use crate::{
     chat,
     decode::MAX_BYTES,
     offline::{Engine, DEFAULT_POLICY},
@@ -11,7 +11,7 @@ use tiny_http::{Method, Request};
 const PATH: &str = "/v1/chat/completions";
 const AUTH: &str = "Bearer synthetic";
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum Mode {
+pub enum Mode {
     Text,
     Codex,
     Claude,
@@ -38,32 +38,56 @@ fn workspace() -> Result<String, u16> {
         .ok_or(500)
 }
 
+enum Destination {
+    Network(Box<Transport>),
+    #[cfg(unix)]
+    LocalCheck,
+}
+
 pub(super) struct Bridge {
     mode: Mode,
     engine: Engine,
-    upstream: Transport,
+    upstream: Destination,
     private: Option<(zeroize::Zeroizing<String>, String)>,
 }
 
 impl Bridge {
-    pub(super) fn new(port: u16, ca: Option<&str>, mode: Mode, session: Lifecycle) -> Self {
-        Self {
+    pub(super) fn new(
+        port: u16,
+        ca: Option<&std::path::Path>,
+        mode: Mode,
+        session: Lifecycle,
+    ) -> Result<Self, &'static str> {
+        Ok(Self {
             mode,
             private: None,
-            engine: Engine::new(DEFAULT_POLICY).expect("built-in fixture policy"),
-            upstream: Transport::new(
+            engine: Engine::new(DEFAULT_POLICY).map_err(|_| "policy")?,
+            upstream: Destination::Network(Box::new(Transport::new(
                 session,
                 port,
                 ca,
                 mode.path(),
                 (!matches!(mode, Mode::Codex | Mode::Claude)).then_some(AUTH),
-            ),
-        }
+            )?)),
+        })
     }
 
     #[cfg(unix)]
     pub(super) fn authenticate(&mut self, input: impl Read) -> Result<(), &'static str> {
-        self.upstream.authenticate(input)
+        match &mut self.upstream {
+            Destination::Network(transport) => transport.authenticate(input),
+            Destination::LocalCheck => Err("provider-auth"),
+        }
+    }
+
+    #[cfg(unix)]
+    pub(super) fn local(mode: Mode) -> Result<Self, &'static str> {
+        Ok(Self {
+            mode,
+            private: None,
+            engine: Engine::new(DEFAULT_POLICY).map_err(|_| "policy")?,
+            upstream: Destination::LocalCheck,
+        })
     }
 
     #[cfg(unix)]
@@ -89,7 +113,11 @@ impl Bridge {
                 return Err(403);
             }
         }
-        self.upstream.send(body)
+        match &self.upstream {
+            Destination::Network(transport) => transport.send(body),
+            #[cfg(unix)]
+            Destination::LocalCheck => super::self_test::reply(self.mode, body),
+        }
     }
 
     pub(super) fn exchange(&mut self, request: &mut Request) -> Result<Vec<u8>, u16> {
@@ -147,7 +175,7 @@ impl Bridge {
             return Err(400);
         }
         if self.mode == Mode::Claude {
-            use egressloom::adapters::claude;
+            use crate::adapters::claude;
             let (body, vault) = claude::protect(&self.engine, &input).map_err(|_| 422u16)?;
             let data = self.dispatch(&body)?;
             return claude::stream::restore(&vault, &data).map_err(|_| 502);
@@ -189,7 +217,7 @@ impl Bridge {
         // The auxiliary title is not the final display. Validate its stream
         // with an empty vault so it can never recover user values.
         let vault = if count == 3 {
-            egressloom::vault::Vault::new()
+            crate::vault::Vault::new()
         } else {
             vault
         };
@@ -214,5 +242,5 @@ impl Bridge {
 }
 
 #[cfg(all(test, unix))]
-#[path = "../../tests/unit/client/auth.rs"]
+#[path = "../../../tests/unit/client/auth.rs"]
 mod auth_tests;

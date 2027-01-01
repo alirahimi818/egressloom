@@ -155,6 +155,25 @@ pub fn grep_call(body: &[u8]) -> Result<Vec<u8>, Denial> {
     Ok(output)
 }
 
+#[cfg(all(unix, feature = "routes"))]
+pub(crate) fn synthetic(text: &str) -> Result<Vec<u8>, Denial> {
+    use serde_json::json;
+    let mut out = Vec::new();
+    for (delta, finish) in [
+        (json!({"role":"assistant"}), Value::Null),
+        (json!({"content":text}), Value::Null),
+        (json!({}), json!("stop")),
+    ] {
+        append(
+            &mut out,
+            &json!({"id":"chatcmpl-demo","object":"chat.completion.chunk",
+            "model":"sample","created":1,"choices":[{"index":0,"delta":delta,"finish_reason":finish}]}),
+        )?;
+    }
+    out.extend_from_slice(b"data: [DONE]\n\n");
+    Ok(out)
+}
+
 #[cfg(test)]
 #[path = "../../../tests/unit/adapters/chat/stream.rs"]
 mod tests;
