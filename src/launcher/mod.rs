@@ -1,4 +1,6 @@
-//! Explicit compatibility probes, not a network protection boundary.
+//! Explicit compatibility checks and isolated synthetic client execution.
+mod demo;
 mod discovery;
 
+pub use demo::Demo;
 pub use discovery::discover;

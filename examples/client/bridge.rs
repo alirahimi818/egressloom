@@ -40,12 +40,14 @@ pub(super) struct Bridge {
     mode: Mode,
     engine: Engine,
     upstream: Transport,
+    private: Option<(zeroize::Zeroizing<String>, String)>,
 }
 
 impl Bridge {
     pub(super) fn new(port: u16, ca: Option<&str>, mode: Mode, session: Lifecycle) -> Self {
         Self {
             mode,
+            private: None,
             engine: Engine::new(DEFAULT_POLICY).expect("built-in fixture policy"),
             upstream: Transport::new(
                 session,
@@ -57,6 +59,32 @@ impl Bridge {
         }
     }
 
+    #[cfg(unix)]
+    pub(super) fn bind(&mut self, auth: zeroize::Zeroizing<String>, workspace: String) {
+        self.private = Some((auth, workspace));
+    }
+
+    fn home(&self) -> Result<String, u16> {
+        match &self.private {
+            Some((_, home)) => Ok(home.clone()),
+            None => workspace(),
+        }
+    }
+
+    fn dispatch(&self, body: &serde_json::Value) -> Result<Vec<u8>, u16> {
+        if let Some((auth, home)) = &self.private {
+            // Validate the final serialized body as well as rebuilding headers.
+            // Neither the private bearer nor the temporary workspace is provider data.
+            let key = auth.strip_prefix("Bearer ").ok_or(403u16)?;
+            let payload = zeroize::Zeroizing::new(body.to_string());
+            let quoted = serde_json::Value::String(home.clone()).to_string();
+            if payload.contains(key) || payload.contains(&quoted[1..quoted.len() - 1]) {
+                return Err(403);
+            }
+        }
+        self.upstream.send(body)
+    }
+
     pub(super) fn exchange(&mut self, request: &mut Request) -> Result<Vec<u8>, u16> {
         if request.method() != &Method::Post || request.url() != self.mode.path() {
             return Err(404);
@@ -66,7 +94,11 @@ impl Bridge {
             let first = values.next()?.value.as_str();
             values.next().is_none().then_some(first)
         };
-        if self.mode == Mode::Codex {
+        if let Some((auth, _)) = &self.private {
+            if header("Authorization") != Some(auth.as_str()) {
+                return Err(403);
+            }
+        } else if self.mode == Mode::Codex {
             if request
                 .headers()
                 .iter()
@@ -106,14 +138,14 @@ impl Bridge {
             let fields = body.as_object_mut().ok_or(422u16)?;
             fields.remove("client_metadata");
             fields.remove("prompt_cache_key");
-            let home = workspace()?;
+            let home = self.home()?;
             for item in body["input"].as_array_mut().ok_or(422u16)? {
                 for part in item["content"].as_array_mut().ok_or(422u16)? {
                     let text = part["text"].as_str().ok_or(422u16)?;
                     part["text"] = text.replace(&home, "[WORKSPACE]").into();
                 }
             }
-            let data = self.upstream.send(&body)?;
+            let data = self.dispatch(&body)?;
             return responses_sse::restore(&vault, &data).map_err(|_| 502);
         }
         let inspect = if self.mode == Mode::Text {
@@ -143,14 +175,14 @@ impl Bridge {
         };
         // OpenCode embeds the absolute temporary workspace in system text
         // and grep results. The lab provider only needs a relative file name.
-        if self.mode != Mode::Text {
-            let home = workspace()?;
+        if self.mode != Mode::Text || self.private.is_some() {
+            let home = self.home()?;
             for message in body["messages"].as_array_mut().ok_or(422u16)? {
                 let text = message["content"].as_str().ok_or(422u16)?;
                 message["content"] = text.replace(&home, "[WORKSPACE]").into();
             }
         }
-        let data = self.upstream.send(&body)?;
+        let data = self.dispatch(&body)?;
         if tool_call {
             let frame = sse::grep_call(&data).map_err(|_| 502u16)?;
             self.mode = Mode::AwaitResult;
@@ -160,3 +192,7 @@ impl Bridge {
         }
     }
 }
+
+#[cfg(all(test, unix))]
+#[path = "../../tests/unit/client/auth.rs"]
+mod auth_tests;

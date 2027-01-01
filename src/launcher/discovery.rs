@@ -14,10 +14,10 @@ use std::{
 const FAILED: &str = "probe-failed";
 const VERSION_LIMIT: u64 = 128;
 
-struct Profile(PathBuf);
+pub(super) struct Profile(pub(super) PathBuf);
 
 impl Profile {
-    fn new() -> Result<Self, &'static str> {
+    pub(super) fn new() -> Result<Self, &'static str> {
         let nonce = getrandom::u64().map_err(|_| FAILED)?;
         let dir = env::temp_dir().join(format!("egressloom-probe-{nonce:016x}"));
         let mut builder = fs::DirBuilder::new();
@@ -154,15 +154,22 @@ fn supported(name: &str, output: &str) -> Result<String, &'static str> {
 }
 
 pub fn discover(name: &str) -> Result<String, &'static str> {
+    verified(name).map(|(_, version)| version)
+}
+
+pub(super) fn verified(name: &str) -> Result<(Command, String), &'static str> {
     if !matches!(name, "codex" | "opencode") {
         return Err("unsupported-client");
     }
     let path = env::var_os("PATH").ok_or("not-found")?;
     let (program, path) = locate(name, &path)?;
-    let mut command = Command::new(program);
+    let mut command = Command::new(&program);
     command.arg("--version");
     let output = probe(command, &path, Duration::from_secs(5))?;
-    supported(name, &output)
+    let version = supported(name, &output)?;
+    let mut launch = Command::new(program);
+    launch.env_clear().env("PATH", path);
+    Ok((launch, version))
 }
 
 #[cfg(test)]

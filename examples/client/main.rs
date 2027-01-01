@@ -1,5 +1,7 @@
 //! Loopback-only OpenCode and Codex acceptance fixture. Not a general proxy.
 mod bridge;
+#[cfg(unix)]
+mod launch;
 mod lifecycle;
 mod transport;
 use bridge::{Bridge, Mode};
@@ -13,6 +15,16 @@ fn main() {
         .filter(|p| *p != 0)
         .expect("expected loopback destination port");
     let args: Vec<_> = std::env::args().skip(2).collect();
+    #[cfg(unix)]
+    if let [flag, name, ca, path] = args.as_slice() {
+        if flag == "--launch" && ca == "--ca" {
+            if let Err(reason) = launch::run(name, port, path) {
+                eprintln!("Synthetic launch stopped: {reason}");
+                std::process::exit(1);
+            }
+            return;
+        }
+    }
     let (mode, rest) = match args.as_slice() {
         [first, rest @ ..] if first == "--grep" => (Mode::AwaitCall, rest),
         [first, rest @ ..] if first == "--codex" => (Mode::Codex, rest),
@@ -30,12 +42,17 @@ fn main() {
         _ => panic!("expected [--grep|--codex] [--ca FILE] [--supervised]"),
     };
     let session = lifecycle::Lifecycle::default();
-    let mut bridge = Bridge::new(port, ca, mode, session.clone());
+    let bridge = Bridge::new(port, ca, mode, session.clone());
     let server = Server::http((Ipv4Addr::LOCALHOST, 0)).unwrap();
     println!("{}", server.server_addr().to_ip().unwrap().port());
     if supervised {
         session.watch_owner();
     }
+    serve(server, bridge, session);
+}
+
+fn serve(server: Server, mut bridge: Bridge, session: lifecycle::Lifecycle) -> usize {
+    let mut delivered = 0;
     while !session.cancelled() {
         let Some(mut request) = server
             .recv_timeout(std::time::Duration::from_millis(50))
@@ -52,7 +69,12 @@ fn main() {
                     .parse::<tiny_http::Header>()
                     .unwrap();
                 session.release(|| {
-                    let _ = request.respond(Response::from_data(data).with_header(header));
+                    if request
+                        .respond(Response::from_data(data).with_header(header))
+                        .is_ok()
+                    {
+                        delivered += 1;
+                    }
                 });
             }
             Err(status) => {
@@ -61,4 +83,5 @@ fn main() {
             }
         }
     }
+    delivered
 }

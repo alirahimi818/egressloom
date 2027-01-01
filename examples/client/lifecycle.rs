@@ -18,6 +18,11 @@ impl Lifecycle {
         });
     }
 
+    #[cfg(unix)]
+    pub(super) fn stop(&self) {
+        *self.0.lock().unwrap() = true;
+    }
+
     pub(super) fn cancelled(&self) -> bool {
         *self.0.lock().unwrap()
     }
