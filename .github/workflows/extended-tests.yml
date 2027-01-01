@@ -45,3 +45,4 @@ jobs:
         with:
           persist-credentials: false
       - run: make test-clients-linux
+      - run: make test-client-package-linux

@@ -162,6 +162,7 @@ demo-client self-test-client:
 test-client-controls: ## Verify preflight refusal and cancellation without real clients
 	python3 evaluation/client/test_portable.py
 	python3 evaluation/client/test_self_test.py
+	python3 -I -S evaluation/client/bundle/test_bundle.py
 
 .PHONY: test-bridge
 test-bridge: ## Check native per-launch credential isolation
@@ -171,3 +172,15 @@ test-bridge: ## Check native per-launch credential isolation
 check-settings: export SETTINGS := $(SETTINGS)
 check-settings: ## Validate SETTINGS=routes.json without starting clients
 	$(CARGO) run --locked --quiet --bin egressloom-doctor -- --check-settings "$$SETTINGS"
+
+.PHONY: package-client
+package-client: ## Build the unsigned standalone synthetic route check (POSIX)
+	$(CARGO) build --locked --release --example client
+	python3 -I -S evaluation/client/bundle/build.py "$(OUT)" "$$(rustc -vV | sed -n 's/^host: //p')"
+
+.PHONY: test-client-package test-client-package-linux
+test-client-package: package-client ## Exercise the portable check with trusted clients on PATH
+	sh evaluation/client/bundle/check.sh "$(OUT)/egressloom-check-$$(rustc -vV | sed -n 's/^host: //p').pyz"
+
+test-client-package-linux: ## Exercise the bundle in an isolated Linux runtime
+	sh evaluation/client/linux/test.sh standalone

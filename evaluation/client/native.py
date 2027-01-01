@@ -44,9 +44,9 @@ ROUTES = {
 }
 
 
-def trial(binary, client, trust, scratch, wrong_ca=False, home=None):
+def trial(binary, client, trust, scratch, wrong_ca=False, home=None, *, packaged=False):
     handler, expected = ROUTES[client]
-    env = dict(PATH=os.pathsep.join([str(executable(client).parent), os.environ["PATH"]]),
+    env = dict(PATH=os.pathsep.join([str(executable(client, prefer_lab=not packaged).parent), os.environ["PATH"]]),
                HOME=str(home or scratch), TMPDIR=str(scratch))
     if "EGRESSLOOM_SETTINGS" in os.environ:
         env["EGRESSLOOM_SETTINGS"] = str(Path(os.environ["EGRESSLOOM_SETTINGS"]).absolute())
@@ -77,7 +77,7 @@ def trial(binary, client, trust, scratch, wrong_ca=False, home=None):
     return ok
 
 
-def main():
+def main(argv=None, *, packaged=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("client", choices=tuple(ROUTES))
@@ -85,7 +85,7 @@ def main():
     mode.add_argument("--wrong-ca", action="store_true")
     mode.add_argument("--self-test", action="store_true")
     parser.add_argument("--repeat", type=int, default=1)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.self_test and args.repeat != 1:
         parser.error("--self-test runs one complete sequence")
     if not 1 <= args.repeat <= 1000:
@@ -97,7 +97,8 @@ def main():
         certificates(trust)
         if args.self_test:
             def run(scratch, wrong_ca, home):
-                return trial(args.binary.absolute(), args.client, trust, scratch, wrong_ca, home)
+                return trial(args.binary.absolute(), args.client, trust, scratch, wrong_ca, home,
+                             packaged=packaged)
 
             failed_phase = verify(run, trust, args.client)
             print(json.dumps(dict(client=args.client, ok=failed_phase is None,
