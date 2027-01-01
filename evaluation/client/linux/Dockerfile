@@ -25,6 +25,6 @@ COPY examples/offline/install.sh examples/offline/*.json examples/offline/
 COPY evaluation/deployment/probe.sh evaluation/deployment/check-archive.sh evaluation/deployment/transaction.sh evaluation/deployment/user-install.sh evaluation/deployment/
 COPY evaluation/client/*.py evaluation/client/
 COPY evaluation/client/linux/run.sh ./
-RUN chmod -R a+rX evaluation examples docs src && chmod a+r LICENSE
+RUN chmod -R a+rX evaluation examples docs src && chmod a+r LICENSE run.sh
 USER node
 CMD ["sh", "run.sh"]
