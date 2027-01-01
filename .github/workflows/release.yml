@@ -1,4 +1,4 @@
-name: Tagged offline release
+name: Tagged desktop and offline release
 on:
   push:
     tags: ['v*']
@@ -35,12 +35,46 @@ jobs:
       - if: runner.os == 'Windows'
         shell: pwsh
         run: ./examples/offline/package.ps1
+      - name: Build and verify Windows setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) {
+            choco install innosetup --version=6.4.3 -y
+          }
+          ./packaging/windows/setup.ps1
+      - name: Build and verify universal macOS disk image
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          cargo build --locked --release --features routes --bin egressloom --target x86_64-apple-darwin --target aarch64-apple-darwin
+          lipo -create target/{x86_64,aarch64}-apple-darwin/release/egressloom -output target/release/egressloom
+          codesign --force --sign - target/release/egressloom
+          sh packaging/native.sh dmg
+          sh packaging/macos/verify.sh target/*-universal.dmg
+      - name: Build Linux desktop packages and pin their checksums
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm
+          sh packaging/native.sh deb
+          sh packaging/native.sh rpm
+          sh packaging/linux/release.sh
+          sudo dpkg -i target/egressloom-linux-amd64.deb
+          /usr/bin/egressloom self-test
+          test -s /usr/share/egressloom/panel/results.js
+          rpm -qpl target/egressloom-linux-x86_64.rpm | grep -Fx /usr/share/applications/egressloom.desktop
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: package-${{ matrix.os }}
           path: |
             target/egressloom-offline-*.tar.gz
             target/egressloom-offline-*.zip
+            target/*-universal.dmg
+            target/*-windows-x64-setup.exe
+            target/egressloom-linux-amd64.deb
+            target/egressloom-linux-x86_64.rpm
+            target/install.sh
           if-no-files-found: error
   release:
     needs: package
@@ -60,11 +94,12 @@ jobs:
         run: |
           set -euo pipefail
           files=(egressloom-offline-*-linux-*.tar.gz egressloom-offline-*-apple-darwin.tar.gz egressloom-offline-*-windows-*.zip)
-          test "${#files[@]}" -eq 3
+          files+=(egressloom-*-universal.dmg egressloom-*-windows-x64-setup.exe egressloom-linux-amd64.deb egressloom-linux-x86_64.rpm install.sh)
+          test "${#files[@]}" -eq 8
           sha256sum "${files[@]}" > SHA256SUMS
           sha256sum --check SHA256SUMS
           flags=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" "${files[@]}" SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${flags[@]}" \
-            --notes "Unsigned offline CLI for synthetic JSON only. No live network protection. Includes email, German plate, card, VIN and EU IBAN candidate masking. Verify SHA256SUMS before extracting the matching package, then run egressloom-offline self-test. See offline.md in the archive for limitations."
+            --notes "Local synthetic testing only. No live protection. Unsigned Windows x64 setup; macOS universal DMG (drag to Applications, not notarized); Linux x86_64 DEB/RPM or run bash install.sh after verifying SHA256SUMS. Desktop shortcuts open the local panel in your browser. Portable CLI archives are also included."

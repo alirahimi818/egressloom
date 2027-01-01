@@ -74,12 +74,21 @@ provider. A passing result verifies that exchange, not a live provider connectio
 
 ## Installers
 
-`make package` builds a portable offline archive. For a native development
-build, use `make package FORMAT=pkg` on macOS, `FORMAT=deb` or `FORMAT=rpm`
-on Linux, or `FORMAT=msi` for Windows. These previews are unsigned and are
-not automatically published with releases. Check the
-[native package guide](packaging/README.md) for prerequisites, platform
-differences and removal instructions.
+[Beta 1 downloads and checksums](https://github.com/alirahimi818/egressloom/releases/tag/v0.1.0-beta.1)
+include a local panel and CLI. The panel opens in your browser. The packages
+are not publisher-signed or notarized. Do not bypass OS security warnings.
+
+- **macOS:** open the [universal DMG](https://github.com/alirahimi818/egressloom/releases/download/v0.1.0-beta.1/egressloom-0.1.0-beta.1-universal.dmg) and drag EgressLoom to Applications.
+- **Windows x64:** run [Setup](https://github.com/alirahimi818/egressloom/releases/download/v0.1.0-beta.1/egressloom-0.1.0-beta.1-windows-x64-setup.exe), then open EgressLoom from Start.
+- **Linux x86_64:** use APT or DNF on a recent distribution. Review the
+  [installer](packaging/linux/install.sh) before running the release script:
+
+```bash
+curl -fsSL https://github.com/alirahimi818/egressloom/releases/download/v0.1.0-beta.1/install.sh | bash
+```
+
+See the [package guide](packaging/README.md) for manual installation, local
+builds, CLI paths and removal.
 
 ## Development
 
