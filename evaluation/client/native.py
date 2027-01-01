@@ -1,0 +1,89 @@
+"""Independent destination and scope checks for the native Rust demo."""
+import argparse
+from http.server import ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import ssl
+import sys
+import tempfile
+import threading
+
+import codex
+import opencode
+from certificates import certificates
+from discovery import executable
+from portable import run_group
+
+
+class Observer(ThreadingHTTPServer):
+    rejected = 0
+
+    def get_request(self):
+        try:
+            return super().get_request()
+        except ssl.SSLError:
+            self.rejected += 1
+            raise
+
+
+class ChatSink(opencode.Destination):
+    def inspect(self, body, record):
+        if self.server.workspace in json.dumps(body):
+            raise ValueError
+        return super().inspect(body, record)
+
+
+def trial(binary, client, trust, scratch, wrong_ca=False):
+    handler = codex.Destination if client == "codex" else ChatSink
+    env = dict(PATH=os.pathsep.join([str(executable(client).parent), os.environ["PATH"]]),
+               HOME=str(scratch), TMPDIR=str(scratch))
+    with Observer(("127.0.0.1", 0), handler) as server:
+        server.workspace = "egressloom-probe-"
+        server.records = []
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(trust / "valid.pem", trust / "leaf.key")
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+        worker = threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True)
+        worker.start()
+        ca = trust / ("other.pem" if wrong_ca else "trusted.pem")
+        try:
+            result = run_group([binary, str(server.server_port), "--launch", client,
+                                "--ca", ca], env, scratch)
+        finally:
+            server.shutdown()
+            worker.join()
+    routes = sorted(r.get("route", "responses") for r in server.records)
+    expected = ["responses"] if client == "codex" else ["main", "title"]
+    clean = not any(scratch.iterdir())
+    ok = (result.returncode == 0 and result.stdout == b"Synthetic display verified\n"
+          and clean and routes == expected and all(r["valid"] for r in server.records))
+    if wrong_ca:
+        ok = (result.returncode == 1 and not result.stdout and clean
+              and not routes and server.rejected > 0)
+    print(json.dumps(dict(client=client, ok=ok, requests=len(routes), clean=clean,
+                          wrong_ca=wrong_ca, rejected=server.rejected)), flush=True)
+    return ok
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    parser.add_argument("client", choices=("codex", "opencode"))
+    parser.add_argument("--wrong-ca", action="store_true")
+    args = parser.parse_args()
+    print(f"{args.client}: disposable profile, local synthetic TLS only. Ctrl-C cancels.",
+          file=sys.stderr, flush=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        trust = Path(tmp).resolve()
+        certificates(trust)
+        scratch = trust / "scratch"
+        scratch.mkdir()
+        return int(not trial(args.binary.absolute(), args.client, trust, scratch, args.wrong_ca))
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)

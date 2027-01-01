@@ -6,6 +6,8 @@ tar -xzf preview.tar.gz -C "$HOME/bundle"
 sh evaluation/deployment/user-install.sh "$HOME/bundle"
 sh evaluation/deployment/check-archive.sh preview.tar.gz
 for client in codex opencode; do
+    python3 evaluation/client/native.py target/debug/examples/client "$client"
+    python3 evaluation/client/native.py target/debug/examples/client "$client" --wrong-ca
     python3 evaluation/client/portable.py target/debug/examples/client \
         --doctor /usr/local/bin/egressloom-doctor --client "$client"
 done

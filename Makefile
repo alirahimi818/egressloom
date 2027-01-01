@@ -101,7 +101,7 @@ baseline: panel ## Verify deterministic local panel output
 panel: ## Generate the local coverage panel report
 	$(CARGO) run --locked --bin egressloom
 
-check: lint test baseline test-client-controls ## Run the same checks as branch CI
+check: lint test baseline test-client-controls test-bridge ## Run the same checks as branch CI
 
 package: ## Create the local unsigned native archive
 	sh examples/offline/package.sh
@@ -150,9 +150,13 @@ test-user-install: package ## Test the POSIX user installer in disposable homes
 .PHONY: demo-client
 demo-client: export CLIENT := $(CLIENT)
 demo-client: ## Run one local synthetic TLS demo (CLIENT=codex or opencode)
-	$(CARGO) build --locked --example client --bin egressloom-doctor
-	python3 evaluation/client/portable.py "$(OUT)/debug/examples/client" --doctor "$(OUT)/debug/egressloom-doctor" --client "$$CLIENT"
+	$(CARGO) build --locked --example client
+	python3 evaluation/client/native.py "$(OUT)/debug/examples/client" "$$CLIENT"
 
 .PHONY: test-client-controls
 test-client-controls: ## Verify preflight refusal and cancellation without real clients
 	python3 evaluation/client/test_portable.py
+
+.PHONY: test-bridge
+test-bridge: ## Check native per-launch credential isolation
+	$(CARGO) test --locked --example client
