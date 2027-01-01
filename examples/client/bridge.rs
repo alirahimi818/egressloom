@@ -14,6 +14,7 @@ const AUTH: &str = "Bearer synthetic";
 pub(super) enum Mode {
     Text,
     Codex,
+    Claude,
     AwaitCall,
     AwaitResult,
     Closed,
@@ -22,6 +23,7 @@ pub(super) enum Mode {
 impl Mode {
     fn path(self) -> &'static str {
         match self {
+            Self::Claude => "/v1/messages?beta=true",
             Self::Codex => "/v1/responses",
             _ => PATH,
         }
@@ -54,7 +56,7 @@ impl Bridge {
                 port,
                 ca,
                 mode.path(),
-                (mode != Mode::Codex).then_some(AUTH),
+                (!matches!(mode, Mode::Codex | Mode::Claude)).then_some(AUTH),
             ),
         }
     }
@@ -109,6 +111,13 @@ impl Bridge {
         } else if header("Authorization") != Some(AUTH) {
             return Err(403);
         }
+        if self.mode == Mode::Claude
+            && (self.private.is_none()
+                || header("anthropic-version") != Some("2023-06-01")
+                || request.headers().iter().any(|h| h.field.equiv("x-api-key")))
+        {
+            return Err(403);
+        }
         if !matches!(
             header("Content-Type"),
             Some("application/json" | "application/json; charset=utf-8")
@@ -131,6 +140,12 @@ impl Bridge {
             .map_err(|_| 400u16)?;
         if input.len() != length {
             return Err(400);
+        }
+        if self.mode == Mode::Claude {
+            use egressloom::adapters::claude;
+            let (body, vault) = claude::protect(&self.engine, &input).map_err(|_| 422u16)?;
+            let data = self.dispatch(&body)?;
+            return claude::stream::restore(&vault, &data).map_err(|_| 502);
         }
         if self.mode == Mode::Codex {
             let (mut body, vault) = responses::protect(&self.engine, &input).map_err(|_| 422u16)?;

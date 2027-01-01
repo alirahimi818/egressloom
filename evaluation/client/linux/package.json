@@ -2,6 +2,7 @@
   "name": "egressloom-client-fixtures",
   "private": true,
   "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.190",
     "@openai/codex": "0.180.0",
     "opencode-ai": "1.19.6"
   }

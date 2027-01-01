@@ -5,6 +5,7 @@ use std::net::Ipv4Addr;
 
 pub(super) fn run(client: &str, port: u16, ca: &str) -> Result<(), &'static str> {
     let mode = match client {
+        "claude" => Mode::Claude,
         "codex" => Mode::Codex,
         "opencode" => Mode::Text,
         _ => return Err("unsupported-client"),
@@ -24,7 +25,8 @@ pub(super) fn run(client: &str, port: u16, ca: &str) -> Result<(), &'static str>
     session.stop();
     let delivered = worker.join().map_err(|_| "listener")?;
     result?;
-    if delivered != if mode == Mode::Codex { 1 } else { 2 } {
+    let expected = if mode == Mode::Text { 2 } else { 1 };
+    if delivered != expected {
         return Err("unverified-route");
     }
     println!("Synthetic display verified");

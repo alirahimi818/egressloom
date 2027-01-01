@@ -134,7 +134,7 @@ test-clients-linux: ## Build fresh Linux fixtures and run without external netwo
 CLIENT ?= codex
 doctor: export CLIENT := $(CLIENT)
 .PHONY: doctor test-doctor
-doctor: ## Check one trusted client on PATH (CLIENT=codex or opencode)
+doctor: ## Check one trusted client on PATH (CLIENT=codex, opencode or claude)
 	$(CARGO) run --locked --quiet --bin egressloom-doctor -- "$$CLIENT"
 
 test-doctor: ## Exercise the isolated client compatibility command
@@ -149,7 +149,7 @@ test-user-install: package ## Test the POSIX user installer in disposable homes
 
 .PHONY: demo-client
 demo-client: export CLIENT := $(CLIENT)
-demo-client: ## Run one local synthetic TLS demo (CLIENT=codex or opencode)
+demo-client: ## Run one local synthetic TLS demo (CLIENT=codex, opencode or claude)
 	$(CARGO) build --locked --example client
 	python3 evaluation/client/native.py "$(OUT)/debug/examples/client" "$$CLIENT"
 

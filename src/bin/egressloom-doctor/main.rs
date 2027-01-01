@@ -30,14 +30,14 @@ fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if let [arg] = args.as_slice() {
         match arg.to_str() {
-            Some(client @ ("codex" | "opencode")) => return probe(client),
+            Some(client @ ("codex" | "opencode" | "claude")) => return probe(client),
             Some("--help") => {
-                println!("Usage: egressloom-doctor codex|opencode\nRuns the selected trusted client on PATH with --version. No traffic protection.");
+                println!("Usage: egressloom-doctor codex|opencode|claude\nRuns the selected trusted client on PATH with --version. No traffic protection.");
                 return ExitCode::SUCCESS;
             }
             _ => {}
         }
     }
-    eprintln!("Usage: egressloom-doctor codex|opencode");
+    eprintln!("Usage: egressloom-doctor codex|opencode|claude");
     ExitCode::from(2)
 }

@@ -6,6 +6,7 @@ fn post(mode: Mode, credentials: &[&str]) -> Request {
         .with_path(mode.path())
         .with_method(Method::Post)
         .with_header("Content-Type: application/json".parse().unwrap())
+        .with_header("anthropic-version: 2023-06-01".parse().unwrap())
         .with_body("{}");
     for credential in credentials {
         request = request.with_header(format!("Authorization: {credential}").parse().unwrap());
@@ -15,7 +16,7 @@ fn post(mode: Mode, credentials: &[&str]) -> Request {
 
 #[test]
 fn private_routes_reject_missing_duplicate_public_and_previous_credentials() {
-    for mode in [Mode::Codex, Mode::Text] {
+    for mode in [Mode::Codex, Mode::Text, Mode::Claude] {
         let mut bridge = Bridge::new(1, None, mode, Lifecycle::default());
         let previous = "Bearer previous";
         let current = "Bearer current";

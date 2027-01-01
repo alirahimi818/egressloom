@@ -74,12 +74,15 @@ fn probe(mut cmd: Command, path: &OsStr, timeout: Duration) -> Result<String, &'
     cmd.current_dir(home)
         .env_clear()
         .env("PATH", path)
+        .env("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1")
+        .env("DISABLE_AUTOUPDATER", "1")
         .env("OPENCODE_DISABLE_AUTOUPDATE", "true")
         .env("OPENCODE_DISABLE_MODELS_FETCH", "true");
     for key in [
         "HOME",
         "USERPROFILE",
         "CODEX_HOME",
+        "CLAUDE_CONFIG_DIR",
         "APPDATA",
         "LOCALAPPDATA",
         "TMPDIR",
@@ -147,6 +150,7 @@ fn supported(name: &str, output: &str) -> Result<String, &'static str> {
         .or_else(|| output.strip_suffix('\n'))
         .unwrap_or(output);
     match (name, line) {
+        ("claude", "2.1.190 (Claude Code)") => Ok("2.1.190".into()),
         ("codex", "codex-cli 0.180.0") => Ok("0.180.0".into()),
         ("opencode", "1.19.6") => Ok("1.19.6".into()),
         _ => Err("unsupported-version"),
@@ -158,7 +162,7 @@ pub fn discover(name: &str) -> Result<String, &'static str> {
 }
 
 pub(super) fn verified(name: &str) -> Result<(Command, String), &'static str> {
-    if !matches!(name, "codex" | "opencode") {
+    if !matches!(name, "codex" | "opencode" | "claude") {
         return Err("unsupported-client");
     }
     let path = env::var_os("PATH").ok_or("not-found")?;

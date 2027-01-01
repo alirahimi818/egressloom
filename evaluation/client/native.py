@@ -10,6 +10,7 @@ import sys
 import tempfile
 import threading
 
+import claude
 import codex
 import opencode
 from certificates import certificates
@@ -35,8 +36,15 @@ class ChatSink(opencode.Destination):
         return super().inspect(body, record)
 
 
+ROUTES = {
+    "claude": (claude.Destination, ["messages"]),
+    "codex": (codex.Destination, ["responses"]),
+    "opencode": (ChatSink, ["main", "title"]),
+}
+
+
 def trial(binary, client, trust, scratch, wrong_ca=False):
-    handler = codex.Destination if client == "codex" else ChatSink
+    handler, expected = ROUTES[client]
     env = dict(PATH=os.pathsep.join([str(executable(client).parent), os.environ["PATH"]]),
                HOME=str(scratch), TMPDIR=str(scratch))
     with Observer(("127.0.0.1", 0), handler) as server:
@@ -55,7 +63,6 @@ def trial(binary, client, trust, scratch, wrong_ca=False):
             server.shutdown()
             worker.join()
     routes = sorted(r.get("route", "responses") for r in server.records)
-    expected = ["responses"] if client == "codex" else ["main", "title"]
     clean = not any(scratch.iterdir())
     ok = (result.returncode == 0 and result.stdout == b"Synthetic display verified\n"
           and clean and routes == expected and all(r["valid"] for r in server.records))
@@ -70,7 +77,7 @@ def trial(binary, client, trust, scratch, wrong_ca=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
-    parser.add_argument("client", choices=("codex", "opencode"))
+    parser.add_argument("client", choices=tuple(ROUTES))
     parser.add_argument("--wrong-ca", action="store_true")
     parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()

@@ -38,6 +38,7 @@ impl Demo {
             .stdin(Stdio::null())
             .stderr(Stdio::null());
         let expected = match client {
+            "claude" => super::claude::configure(&mut command, &home.0, port, &key),
             "codex" => {
                 let config = format!(
                     r#"model_provider = "lab"

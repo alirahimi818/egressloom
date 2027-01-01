@@ -23,7 +23,10 @@ fn no_implicit_probes_or_arbitrary_commands() {
         let out = doctor(args);
         assert_eq!(out.status.code(), Some(2));
         assert!(out.stdout.is_empty());
-        assert_eq!(out.stderr, b"Usage: egressloom-doctor codex|opencode\n");
+        assert_eq!(
+            out.stderr,
+            b"Usage: egressloom-doctor codex|opencode|claude\n"
+        );
     }
     let help = doctor(&["--help"]);
     assert!(help.status.success());
@@ -34,7 +37,7 @@ fn no_implicit_probes_or_arbitrary_commands() {
 
 #[test]
 fn missing_client_is_not_a_protection_claim() {
-    for name in ["codex", "opencode"] {
+    for name in ["codex", "opencode", "claude"] {
         let out = doctor(&[name]);
         assert_eq!(out.status.code(), Some(1));
         assert!(out.stderr.is_empty());
@@ -81,6 +84,7 @@ echo "diagnostic@example.invalid" >&2
 #[test]
 fn matching_clients_get_only_a_version_probe_in_a_private_home() {
     for (name, line, version) in [
+        ("claude", "2.1.190 (Claude Code)", "2.1.190"),
         ("codex", "codex-cli 0.180.0", "0.180.0"),
         ("opencode", "1.19.6", "1.19.6"),
     ] {

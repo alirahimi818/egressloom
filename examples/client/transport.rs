@@ -8,6 +8,7 @@ pub(super) struct Transport {
     session: Lifecycle,
     http: ureq::Agent,
     destination: String,
+    messages: bool,
     auth: Option<&'static str>,
 }
 
@@ -40,6 +41,7 @@ impl Transport {
             session,
             auth,
             http,
+            messages: path == "/v1/messages?beta=true",
             destination: format!("{scheme}://127.0.0.1:{port}{path}"),
         }
     }
@@ -52,6 +54,9 @@ impl Transport {
 
         // Rebuild headers, never relay arbitrary client metadata or credentials.
         let mut outgoing = self.http.post(&self.destination);
+        if self.messages {
+            outgoing = outgoing.header("anthropic-version", "2023-06-01");
+        }
         if let Some(auth) = self.auth {
             outgoing = outgoing.header("Authorization", auth);
         }

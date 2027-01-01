@@ -1,4 +1,5 @@
 //! Explicit compatibility checks and isolated synthetic client execution.
+mod claude;
 mod demo;
 mod discovery;
 
