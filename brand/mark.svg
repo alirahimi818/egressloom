@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">EgressLoom</title>
+  <style>svg{color:#092e30}@media(prefers-color-scheme:dark){svg{color:#f4fff9}}</style>
+  <g fill="none" stroke-width="8" stroke-linejoin="round">
+    <path stroke="currentColor" d="M56 14H17a7 7 0 0 0-7 7v22a7 7 0 0 0 7 7h12c13 0 13-18 27-18"/>
+    <path stroke="currentColor" d="M6 32h23c13 0 13 18 27 18"/>
+  </g>
+</svg>

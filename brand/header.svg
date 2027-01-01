@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="title">
+  <title id="title">EgressLoom — Mask sensitive data in AI requests</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="0.35"><stop stop-color="#072527"/><stop offset="1" stop-color="#0e4544"/></linearGradient>
+    <linearGradient id="thread"><stop stop-color="#68edc0" stop-opacity="0"/><stop offset=".45" stop-color="#68edc0"/><stop offset="1" stop-color="#99cfff"/></linearGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bg)"/>
+  <g transform="translate(795 15) scale(.66 1)" fill="none" stroke="url(#thread)" stroke-width="2" opacity=".74">
+    <path d="M-180 0 H85 C260 0 240 260 430 260 S635 -60 825 -60"/>
+    <path d="M-180 7 H85 C260 7 240 252 430 252 S635 -51 825 -51"/>
+    <path d="M-180 14 H85 C260 14 240 244 430 244 S635 -42 825 -42"/>
+    <path d="M-180 21 H85 C260 21 240 236 430 236 S635 -33 825 -33"/>
+    <path d="M-180 28 H85 C260 28 240 228 430 228 S635 -24 825 -24"/>
+    <path d="M-180 35 H85 C260 35 240 220 430 220 S635 -15 825 -15"/>
+    <path d="M-180 42 H85 C260 42 240 212 430 212 S635 -6 825 -6"/>
+    <path d="M-180 49 H85 C260 49 240 204 430 204 S635 3 825 3"/>
+    <path d="M-180 56 H85 C260 56 240 196 430 196 S635 12 825 12"/>
+    <path d="M-180 63 H85 C260 63 240 188 430 188 S635 21 825 21"/>
+    <path d="M-180 70 H85 C260 70 240 180 430 180 S635 30 825 30"/>
+    <path d="M-180 77 H85 C260 77 240 172 430 172 S635 39 825 39"/>
+    <path d="M-180 84 H85 C260 84 240 164 430 164 S635 48 825 48"/>
+    <path d="M-180 91 H85 C260 91 240 156 430 156 S635 57 825 57"/>
+    <path d="M-180 98 H85 C260 98 240 148 430 148 S635 66 825 66"/>
+    <path d="M-180 105 H85 C260 105 240 140 430 140 S635 75 825 75"/>
+    <path d="M-180 112 H85 C260 112 240 132 430 132 S635 84 825 84"/>
+    <path d="M-180 119 H85 C260 119 240 124 430 124 S635 93 825 93"/>
+    <path d="M-180 126 H85 C260 126 240 116 430 116 S635 102 825 102"/>
+  </g>
+  <g transform="translate(72 78) scale(1)" fill="#f4fff9">
+    <g transform="translate(-8 -4) scale(1.55)"><g fill="none" stroke-width="8" stroke-linejoin="round">
+    <path stroke="#f4fff9" d="M56 14H17a7 7 0 0 0-7 7v22a7 7 0 0 0 7 7h12c13 0 13-18 27-18"/>
+    <path stroke="#68edc0" d="M6 32h23c13 0 13 18 27 18"/>
+  </g></g>
+    <text x="108" y="72" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="86" letter-spacing="-0.045em">EgressLoom</text>
+    <text x="1" y="146" font-family="Arial, Helvetica, sans-serif" font-size="32" fill="#c1e9df">Mask sensitive data in AI requests</text>
+  </g>
+</svg>
