@@ -27,28 +27,32 @@ fn probe(_: &str) -> ExitCode {
 }
 
 pub(super) fn execute(args: &[std::ffi::OsString]) -> ExitCode {
-    if let [flag, path] = args {
-        if flag == "--check-settings" {
-            return match egressloom::settings::Routes::load(std::path::Path::new(path)) {
-                Ok(routes) => {
-                    println!(
-                        "{}",
-                        serde_json::json!({"enabled": routes.enabled().collect::<Vec<_>>(), "protected":false})
-                    );
-                    ExitCode::SUCCESS
-                }
-                Err(_) => {
-                    eprintln!("Invalid or unreadable route settings.");
-                    ExitCode::from(2)
-                }
-            };
+    use egressloom::settings::Routes;
+    let settings = match args {
+        [flag] if flag == "--check-settings" => Some(Routes::current()),
+        [flag, path] if flag == "--check-settings" => {
+            Some(Routes::load(std::path::Path::new(path)).map(|routes| (routes, "file")))
         }
+        _ => None,
+    };
+    if let Some(result) = settings {
+        let Ok((routes, source)) = result else {
+            eprintln!("Invalid or unreadable route settings.");
+            return ExitCode::from(2);
+        };
+        let mut report =
+            serde_json::json!({"enabled": routes.enabled().collect::<Vec<_>>(), "protected":false});
+        if source != "file" {
+            report["source"] = source.into();
+        }
+        println!("{report}");
+        return ExitCode::SUCCESS;
     }
     if let [arg] = args {
         match arg.to_str() {
             Some(client @ ("codex" | "opencode" | "claude")) => return probe(client),
             Some("--help") => {
-                println!("Usage: egressloom-doctor codex|opencode|claude\n       egressloom-doctor --check-settings FILE\nRuns the selected trusted client on PATH with --version. No traffic protection.");
+                println!("Usage: egressloom-doctor codex|opencode|claude\n       egressloom-doctor --check-settings [FILE]\nRuns the selected trusted client on PATH with --version. No traffic protection.");
                 return ExitCode::SUCCESS;
             }
             _ => {}

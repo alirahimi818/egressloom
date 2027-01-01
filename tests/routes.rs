@@ -118,3 +118,68 @@ fn duplicate_keys_cannot_override_a_route_decision() {
         r#"{{"schema":1,"routes":{{"claude":{rule},"claude":{rule}}}}}"#
     ));
 }
+
+#[test]
+fn installed_settings_have_predictable_precedence_and_no_working_directory_fallback() {
+    use std::{fs, process::Command};
+    let root = std::env::temp_dir().join(format!(
+        "settings fixture {:016x}",
+        getrandom::u64().unwrap()
+    ));
+    fs::create_dir(&root).unwrap();
+    let user = if cfg!(target_os = "macos") {
+        root.join("Library/Application Support/EgressLoom/routes.json")
+    } else if cfg!(windows) {
+        root.join("EgressLoom/routes.json")
+    } else {
+        root.join(".config/egressloom/routes.json")
+    };
+    let check = |file: Option<&std::path::Path>| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_egressloom"));
+        cmd.current_dir(&root)
+            .env("HOME", &root)
+            .env("APPDATA", &root)
+            .env_remove("XDG_CONFIG_HOME")
+            .env_remove("EGRESSLOOM_SETTINGS")
+            .args(["doctor", "--check-settings"]);
+        if let Some(path) = file {
+            cmd.env("EGRESSLOOM_SETTINGS", path);
+        }
+        let out = cmd.output().unwrap();
+        if out.status.success() {
+            assert!(out.stderr.is_empty());
+            Some(serde_json::from_slice::<Value>(&out.stdout).unwrap())
+        } else {
+            assert_eq!(out.status.code(), Some(2));
+            assert!(out.stdout.is_empty());
+            assert_eq!(out.stderr, b"Invalid or unreadable route settings.\n");
+            None
+        }
+    };
+    let local = root.join("routes.json");
+    fs::write(&local, sample().to_string()).unwrap();
+    assert_eq!(check(None).unwrap()["source"], "defaults");
+    assert!(!user.exists());
+    fs::create_dir_all(user.parent().unwrap()).unwrap();
+    let mut disabled = sample();
+    disabled["routes"]["claude"]["enabled"] = json!(false);
+    fs::write(&user, disabled.to_string()).unwrap();
+    assert_eq!(
+        check(None).unwrap(),
+        json!({"source":"user","protected":false,"enabled":[]})
+    );
+    assert!(check(Some(&root.join("missing"))).is_none());
+    fs::write(&user, "private marker").unwrap();
+    assert!(check(None).is_none());
+    assert_eq!(
+        check(Some(&local)).unwrap(),
+        json!({"source":"override","protected":false,"enabled":["claude"]})
+    );
+    #[cfg(unix)]
+    {
+        fs::remove_file(&user).unwrap();
+        std::os::unix::fs::symlink(&local, &user).unwrap();
+        assert!(check(None).is_none());
+    }
+    fs::remove_dir_all(root).unwrap();
+}

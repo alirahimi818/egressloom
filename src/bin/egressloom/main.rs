@@ -53,7 +53,7 @@ fn main() -> std::process::ExitCode {
         [cmd] if cmd == "--panel" => return coverage::panel(false),
         _ => {
             eprintln!("Usage: egressloom --version | self-test | packs | inspect [--policy FILE] | inspect-record --schema FILE [--policy FILE]");
-            eprintln!("       egressloom doctor CLIENT | doctor --check-settings FILE");
+            eprintln!("       egressloom doctor CLIENT | doctor --check-settings [FILE]");
             eprintln!("       egressloom --check | --panel (developer checkout only)");
             #[cfg(all(unix, feature = "routes"))]
             eprintln!("       egressloom self-test CLIENT\n       egressloom launch CLIENT --port PORT --ca FILE\nSynthetic loopback only. Requires a local witness and a one-use nonce on stdin.");

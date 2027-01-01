@@ -80,3 +80,37 @@ fn local_checks_never_fall_back_to_another_client() {
         .stderr
         .ends_with(b"Local self-test stopped: route-disabled\n"));
 }
+
+#[test]
+fn user_settings_block_launch_before_client_discovery() {
+    let home = std::env::temp_dir().join(format!("route-home-{:016x}", getrandom::u64().unwrap()));
+    let dir = if cfg!(target_os = "macos") {
+        home.join("Library/Application Support/EgressLoom")
+    } else {
+        home.join(".config/egressloom")
+    };
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("routes.json");
+    for (input, failure) in [
+        ("{}", "invalid-settings"),
+        (
+            r#"{"schema":1,"routes":{"codex":{"provider":"openai","model":"gpt-5","enabled":false,"timeout_seconds":10}}}"#,
+            "route-disabled",
+        ),
+    ] {
+        std::fs::write(&file, input).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_egressloom"))
+            .env_clear()
+            .env("HOME", &home)
+            .env("PATH", "/missing")
+            .args(["self-test", "codex"])
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(1));
+        assert!(out.stdout.is_empty());
+        assert!(out
+            .stderr
+            .ends_with(format!("Local self-test stopped: {failure}\n").as_bytes()));
+    }
+    std::fs::remove_dir_all(home).unwrap();
+}

@@ -1,4 +1,6 @@
 //! Synthetic route preferences, not a way to supply credentials or external URLs.
+mod location;
+
 use crate::{decode, Denial};
 use serde_json::Value;
 use std::{collections::BTreeMap, fs::File, io::Read, path::Path, time::Duration};
@@ -32,7 +34,20 @@ impl Routes {
     }
 
     pub fn load(path: &Path) -> Result<Self, Denial> {
-        let file = File::open(path).map_err(|_| Denial::Configuration)?;
+        let mut options = File::options();
+        options.read(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.custom_flags(libc::O_NONBLOCK | libc::O_NOFOLLOW);
+        }
+        if !path.symlink_metadata().is_ok_and(|meta| meta.is_file()) {
+            return Err(Denial::Configuration);
+        }
+        let file = options.open(path).map_err(|_| Denial::Configuration)?;
+        if !file.metadata().is_ok_and(|meta| meta.is_file()) {
+            return Err(Denial::Configuration);
+        }
         let mut input = String::new();
         file.take(decode::MAX_BYTES as u64 + 1)
             .read_to_string(&mut input)

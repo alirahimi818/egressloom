@@ -40,11 +40,7 @@ pub fn check(client: &str) -> Result<(), &'static str> {
 
 fn execute(client: &str, witness: Option<(u16, &std::path::Path)>) -> Result<(), &'static str> {
     use crate::settings::Routes;
-    let routes = match std::env::var_os("EGRESSLOOM_SETTINGS") {
-        Some(file) => Routes::load(std::path::Path::new(&file)),
-        None => Routes::demo_defaults(),
-    }
-    .map_err(|_| "invalid-settings")?;
+    let (routes, _) = Routes::current().map_err(|_| "invalid-settings")?;
     let timeout = routes.resolve(client).map_err(|_| "route-disabled")?;
     let mode = match client {
         "claude" => Mode::Claude,

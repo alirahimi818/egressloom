@@ -23,9 +23,20 @@ the actual client, **not** provider transport. Success explicitly reports
 `provider_tested: false` and `protected: false`. It never falls back from a
 failed TLS run to this mode. A separate terminal or IDE session is not covered.
 
-Set `EGRESSLOOM_SETTINGS` to an exported file for that invocation only. Validate
-with `egressloom doctor --check-settings routes.json` first. The launcher does
-not edit that file. Keep the previous file and select it again to undo a change.
+Run `egressloom doctor --check-settings` to see the effective source and enabled
+clients without starting them. Validate an export separately with
+`egressloom doctor --check-settings routes.json`. To persist it, put a regular
+file at the per-user location:
+
+- macOS: `~/Library/Application Support/EgressLoom/routes.json`
+- Linux: `$XDG_CONFIG_HOME/egressloom/routes.json` or `~/.config/egressloom/routes.json`
+- Windows: `%APPDATA%\EgressLoom\routes.json` (validation only, no client launcher)
+
+An explicit `EGRESSLOOM_SETTINGS` path wins over the user file. A missing
+override, invalid file or file symlink stops the check and launch. The built-in
+demo defaults apply only when no override or user file is present. The launcher
+never searches the current project for settings or edits the selected file.
+Package replacement and removal leave user preferences alone.
 
 ## Client, provider and model settings
 
