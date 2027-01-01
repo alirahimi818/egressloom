@@ -1,14 +1,21 @@
-# Native CLI previews
+# Desktop beta and CLI packages
 
-These are local, unsigned development builds, not the published portable
-release. Build from the repository root with Make and the locked Rust
-dependencies. Output goes to the Cargo target directory. The default
-`make package` still creates the portable offline archive. No native preview
-is attached automatically to a release.
+The [beta release](https://github.com/alirahimi818/egressloom/releases/tag/v0.1.0-beta.1)
+includes desktop installers and portable offline archives. Desktop entries open
+a local HTML report in your browser, not a background firewall. No publisher
+signature or notarization is provided. Verify SHA256SUMS before use; do not
+override OS security warnings. Local builds require the locked Rust dependencies.
+The default `make package` builds only the portable archive.
 
 ## macOS
 
-Run `make package FORMAT=pkg` on the target architecture with Apple pkgbuild.
+Open the universal DMG, drag EgressLoom to Applications and eject the disk.
+Move the app to Trash to remove it. The CLI is inside the bundle at
+`/Applications/EgressLoom.app/Contents/MacOS/egressloom-cli`.
+Build a host image with `make package FORMAT=dmg` and Apple command line tools.
+Tagged builds combine Intel and Apple Silicon binaries.
+
+For a separate CLI-only install, run `make package FORMAT=pkg` on the target architecture with Apple pkgbuild.
 The component package places the CLI in `/usr/local/bin/egressloom` and the
 license and guides under `/usr/local/share/doc/egressloom`. Inspect a package
 without installing it using `pkgutil --expand-full path/to/file.pkg unpacked`,
@@ -17,6 +24,12 @@ requires administrator privileges. This preview is not notarized. Do not
 disable Gatekeeper. There is no bundled uninstaller yet.
 
 ## Linux
+
+The release installer selects APT or DNF on x86_64, verifies the downloaded
+package against its embedded SHA-256, then requests sudo for the package manager.
+Use Ubuntu 24.04 or a compatible recent glibc system. A desktop session with
+xdg-open is needed only for the panel. Remove with `sudo apt remove egressloom`
+or `sudo dnf remove egressloom`.
 
 Build on a compatible target distribution. Use `make package FORMAT=deb`
 with dpkg-deb and binutils, or `make package FORMAT=rpm` with rpmbuild.
@@ -27,7 +40,13 @@ package manager, for example `sudo apt install ./file.deb` or
 
 ## Windows x64
 
-Cross-build with `make package FORMAT=msi` on Linux. Install the Rust target
+Run the setup EXE as a normal user and launch EgressLoom from Start.
+The default CLI path is `%LOCALAPPDATA%\Programs\EgressLoom\egressloom.exe`.
+Remove through Installed apps. The Windows build supports offline inspection,
+not POSIX client launches. The release workflow compiles the EXE with Inno
+Setup 6 and tests installation and removal on a disposable runner.
+
+For the separate CLI-only MSI, cross-build with `make package FORMAT=msi` on Linux. Install the Rust target
 `x86_64-pc-windows-gnu`, MinGW-w64 x64 GCC, wixl and msitools first. The MSI
 contains the offline CLI, not the POSIX client launcher. It installs per user
 without changing PATH. In PowerShell:

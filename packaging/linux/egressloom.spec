@@ -18,3 +18,6 @@ cp -a "%{_topdir}/root/." "%{buildroot}%{_prefix}/"
 %dir %{_docdir}/egressloom
 %license %{_docdir}/egressloom/LICENSE
 %doc %{_docdir}/egressloom/*.md
+%{_datadir}/egressloom
+%{_datadir}/applications/egressloom.desktop
+%{_datadir}/icons/hicolor/scalable/apps/egressloom.svg

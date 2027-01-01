@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=EgressLoom
+Comment=Review local synthetic results and configure client demos
+Exec=xdg-open /usr/share/egressloom/panel/index.html
+Icon=egressloom
+Categories=Utility;Security;
+Terminal=false

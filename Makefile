@@ -120,7 +120,7 @@ check: lint test baseline ## Run the same checks as branch CI
 
 FORMAT ?= archive
 export FORMAT
-package: ## Build archive or set FORMAT=pkg, deb, rpm or msi
+package: ## Build archive or set FORMAT=dmg, pkg, deb, rpm or msi
 ifeq ($(FORMAT),archive)
 	sh examples/offline/package.sh
 else ifeq ($(FORMAT),msi)
