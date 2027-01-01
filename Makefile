@@ -147,18 +147,21 @@ test-user-install: package ## Test the POSIX user installer in disposable homes
 	tar -xzf "$(OUT)/egressloom-offline-$$host.tar.gz" -C "$$work"; \
 	sh evaluation/deployment/user-install.sh "$$work"
 
-.PHONY: demo-client
-demo-client: export CLIENT := $(CLIENT)
+.PHONY: demo-client self-test-client
+self-test-client: ## Check masked delivery, TLS rejection and recovery for CLIENT
+demo-client self-test-client: export CLIENT := $(CLIENT)
 ifneq ($(origin SETTINGS),undefined)
-demo-client: export EGRESSLOOM_SETTINGS := $(SETTINGS)
+demo-client self-test-client: export EGRESSLOOM_SETTINGS := $(SETTINGS)
 endif
 demo-client: ## Run one local synthetic TLS demo (CLIENT=codex, opencode or claude)
+demo-client self-test-client:
 	$(CARGO) build --locked --example client
-	python3 evaluation/client/native.py "$(OUT)/debug/examples/client" "$$CLIENT"
+	python3 evaluation/client/native.py "$(OUT)/debug/examples/client" "$$CLIENT" $(if $(filter self-test-client,$@),--self-test)
 
 .PHONY: test-client-controls
 test-client-controls: ## Verify preflight refusal and cancellation without real clients
 	python3 evaluation/client/test_portable.py
+	python3 evaluation/client/test_self_test.py
 
 .PHONY: test-bridge
 test-bridge: ## Check native per-launch credential isolation

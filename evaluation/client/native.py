@@ -13,6 +13,7 @@ import threading
 import claude
 import codex
 import opencode
+from self_test import verify
 from certificates import certificates
 from discovery import executable
 from portable import run_group
@@ -43,10 +44,10 @@ ROUTES = {
 }
 
 
-def trial(binary, client, trust, scratch, wrong_ca=False):
+def trial(binary, client, trust, scratch, wrong_ca=False, home=None):
     handler, expected = ROUTES[client]
     env = dict(PATH=os.pathsep.join([str(executable(client).parent), os.environ["PATH"]]),
-               HOME=str(scratch), TMPDIR=str(scratch))
+               HOME=str(home or scratch), TMPDIR=str(scratch))
     if "EGRESSLOOM_SETTINGS" in os.environ:
         env["EGRESSLOOM_SETTINGS"] = str(Path(os.environ["EGRESSLOOM_SETTINGS"]).absolute())
     with Observer(("127.0.0.1", 0), handler) as server:
@@ -67,7 +68,7 @@ def trial(binary, client, trust, scratch, wrong_ca=False):
     routes = sorted(r.get("route", "responses") for r in server.records)
     clean = not any(scratch.iterdir())
     ok = (result.returncode == 0 and result.stdout == b"Synthetic display verified\n"
-          and clean and routes == expected and all(r["valid"] for r in server.records))
+          and clean and server.rejected == 0 and routes == expected and all(r["valid"] for r in server.records))
     if wrong_ca:
         ok = (result.returncode == 1 and not result.stdout and clean
               and not routes and server.rejected > 0)
@@ -80,9 +81,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("client", choices=tuple(ROUTES))
-    parser.add_argument("--wrong-ca", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--wrong-ca", action="store_true")
+    mode.add_argument("--self-test", action="store_true")
     parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()
+    if args.self_test and args.repeat != 1:
+        parser.error("--self-test runs one complete sequence")
     if not 1 <= args.repeat <= 1000:
         parser.error("--repeat must be between 1 and 1000")
     print(f"{args.client}: disposable profile, local synthetic TLS only. Ctrl-C cancels.",
@@ -90,6 +95,14 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         trust = Path(tmp).resolve()
         certificates(trust)
+        if args.self_test:
+            def run(scratch, wrong_ca, home):
+                return trial(args.binary.absolute(), args.client, trust, scratch, wrong_ca, home)
+
+            failed_phase = verify(run, trust, args.client)
+            print(json.dumps(dict(client=args.client, ok=failed_phase is None,
+                                  failed_phase=failed_phase, protected=False)))
+            return int(failed_phase is not None)
         failed = False
         for _ in range(args.repeat):
             with tempfile.TemporaryDirectory(dir=trust) as scratch:
