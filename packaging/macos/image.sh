@@ -28,6 +28,8 @@ plutil -lint "$contents/Info.plist"
 codesign --force --sign - "$contents/MacOS/egressloom-cli"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
+# Source installations use the same bundle without mounting a disk image.
+if [ "$#" -eq 3 ]; then exit 0; fi
 ln -s /Applications "$image/Applications"
 hdiutil create -quiet -volname EgressLoom -srcfolder "$image" -format UDZO "$4"
 hdiutil verify "$4"

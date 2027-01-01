@@ -3,9 +3,9 @@
 set -eu
 umask 022
 export LC_ALL=C
-format=${1:?expected dmg, pkg, deb or rpm}
+format=${1:?expected app, dmg, pkg, deb or rpm}
 case "$(uname -s):$format" in
-    Darwin:pkg|Darwin:dmg) prefix=/usr/local ;;
+    Darwin:app|Darwin:pkg|Darwin:dmg) prefix=/usr/local ;;
     Linux:deb|Linux:rpm) prefix=/usr ;;
     *) echo "Unsupported native package on this host." >&2; exit 2 ;;
 esac
@@ -42,6 +42,12 @@ base=${version%%-*}
 release=1
 if [ "$version" != "$base" ]; then release=0.${version#*-}; fi
 case "$format" in
+    app)
+        test ! -e "$out/EgressLoom.app"
+        sh packaging/macos/image.sh "$root" "$version" "$stage/image"
+        mv "$stage/image/EgressLoom.app" "$out/"
+        exit 0
+        ;;
     dmg)
         arch=$(uname -m)
         if lipo "$binary" -verify_arch arm64 x86_64; then arch=universal; fi
