@@ -64,9 +64,20 @@ fn serve(
             }
             Err(status) => {
                 eprintln!("fixture rejected: {status}");
+                // A failed upstream exchange may already have reached its destination.
+                // End the installed one-shot run before a client can replay it.
+                #[cfg(unix)]
+                if status == 502 && bridge.is_bound() && session.stop() {
+                    let _ = request.respond(Response::empty(status));
+                    return Err("upstream-failed");
+                }
                 let _ = request.respond(Response::empty(status));
             }
         }
     }
     Ok(delivered)
 }
+
+#[cfg(all(test, unix))]
+#[path = "../../../tests/unit/client/failure.rs"]
+mod failure_tests;

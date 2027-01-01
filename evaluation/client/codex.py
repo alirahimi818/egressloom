@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import platform
 import re
-from session import supervised
+from session import StreamDestination, supervised
 from discovery import executable, version
 import ssl
 import subprocess
@@ -13,7 +13,7 @@ import tempfile
 import threading
 import time
 import uuid
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 from opencode import main
 
@@ -98,7 +98,7 @@ def inspect(body, workspace):
     return b"".join(events(*match.groups()))
 
 
-class Destination(BaseHTTPRequestHandler):
+class Destination(StreamDestination):
     timeout = 3
 
     def log_message(self, *_):
@@ -129,12 +129,7 @@ class Destination(BaseHTTPRequestHandler):
         self.respond(body, reply, record)
 
     def respond(self, body, reply, record):
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Content-Length", str(len(reply)))
-        self.send_header("Connection", "close")
-        self.end_headers()
-        self.wfile.write(reply)
+        self.send_stream(reply)
 
 
 def run(trust, *, handler=Destination, retries=0):

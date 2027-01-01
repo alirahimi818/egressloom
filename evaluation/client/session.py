@@ -1,11 +1,22 @@
 """Shared test owner for a single loopback bridge; never modify host settings."""
 from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 import select
 import socket
 import subprocess
 
 BRIDGE = Path(__file__).resolve().parents[2] / "target/debug/examples/client"
+
+
+class StreamDestination(BaseHTTPRequestHandler):
+    def send_stream(self, reply, *, declared_length=None):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Content-Length", str(len(reply) if declared_length is None else declared_length))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(reply)
 
 
 def control_line(process, timeout):

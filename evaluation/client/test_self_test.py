@@ -14,7 +14,7 @@ class Sequence(unittest.TestCase):
 
     def test_order_and_stop_at_first_failure(self):
         phases = ["initial", "disabled", "untrusted", "redirect", "outage",
-                  "ambiguous", "cancel", "recovery"]
+                  "ambiguous", "disconnect", "truncated", "cancel", "recovery"]
         for index, expected in enumerate([*phases, None]):
             calls = []
 

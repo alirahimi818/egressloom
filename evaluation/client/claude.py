@@ -1,5 +1,5 @@
 """Independent witness for the bare Claude Code Messages route."""
-from http.server import BaseHTTPRequestHandler
+from session import StreamDestination
 import json
 import re
 
@@ -33,7 +33,7 @@ def inspect(body):
     return b"".join(events(*match.groups()))
 
 
-class Destination(BaseHTTPRequestHandler):
+class Destination(StreamDestination):
     def log_message(self, *_):
         pass
 
@@ -58,9 +58,4 @@ class Destination(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError, IndexError):
             self.send_error(400)
             return
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Content-Length", str(len(reply)))
-        self.send_header("Connection", "close")
-        self.end_headers()
-        self.wfile.write(reply)
+        self.send_stream(reply)

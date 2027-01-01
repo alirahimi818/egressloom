@@ -11,12 +11,12 @@ import json
 import os
 from pathlib import Path
 import re
-from session import supervised
+from session import StreamDestination, supervised
 from discovery import executable, version
 import subprocess
 import tempfile
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parents[2]
 HOST = "127.0.0.1"
@@ -60,7 +60,7 @@ def events(first, second):
             event({}, "stop") + b"data: [DONE]\n\n")
 
 
-class Destination(BaseHTTPRequestHandler):
+class Destination(StreamDestination):
     timeout = 3
 
     def log_message(self, *_):
@@ -90,12 +90,7 @@ class Destination(BaseHTTPRequestHandler):
         if reply is None:
             self.send_error(503)
             return
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Content-Length", str(len(reply)))
-        self.send_header("Connection", "close")
-        self.end_headers()
-        self.wfile.write(reply)
+        self.send_stream(reply)
 
 
     def inspect(self, body, record):

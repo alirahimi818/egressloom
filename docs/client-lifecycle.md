@@ -73,3 +73,15 @@ arguments return 2. Unknown output is never echoed. The five-second timeout
 stops the probe process group. Cancelled or timed-out demos also stop their
 process group. Descendants that create a separate session can escape this group. This is not a network sandbox.
 A version match always reports `protected: false`; it does not start a route.
+
+## Interrupted replies
+
+The supervised loopback route buffers the response before releasing it. A TLS
+failure, redirect, provider error, conflicting stream types, early disconnect or
+missing completion event ends the run with `upstream-failed`. The client gets
+no partial display from that exchange. The launcher stops the session rather
+than forwarding client retries: the destination may already have processed
+the masked request. A fresh run uses a new profile and credentials.
+
+This does not undo a completed delivery or cover traffic outside the launcher.
+The in-memory self-test does not exercise TLS or network failure handling.

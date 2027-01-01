@@ -20,7 +20,7 @@ def verify(run, root, client):
         config.write_bytes(content)
         original = inventory(home)
         for phase in ("initial", "disabled", "untrusted", "redirect", "outage",
-                      "ambiguous", "cancel", "recovery"):
+                      "ambiguous", "disconnect", "truncated", "cancel", "recovery"):
             with tempfile.TemporaryDirectory(dir=root) as scratch:
                 passed = run(Path(scratch), phase, home)
             current = inventory(home)

@@ -62,9 +62,22 @@ def trial(binary, client, trust, scratch, phase="initial", home=None):
     handler, expected = ROUTES[client]
     wrong_ca = phase == "untrusted"
 
-    failures = {"redirect": 307, "outage": 503, "ambiguous": 200}
+    failures = {"redirect": 307, "outage": 503, "ambiguous": 200,
+                "disconnect": 200, "truncated": 200}
 
     class Witness(handler):
+        def send_stream(self, reply):
+            if phase == "disconnect":
+                # Close halfway through the advertised HTTP entity.
+                return super().send_stream(reply[:len(reply) // 2], declared_length=len(reply))
+            if phase == "truncated":
+                # Correct HTTP length but no protocol-specific completion event.
+                prefix, boundary, _ = reply.rstrip(b"\n").rpartition(b"\n\n")
+                if not prefix or not boundary:
+                    raise ValueError("missing event boundary")
+                reply = prefix + boundary
+            super().send_stream(reply)
+
         def do_POST(self):
             if self.path == "/unexpected":
                 self.server.redirected = True
@@ -150,12 +163,13 @@ def trial(binary, client, trust, scratch, phase="initial", home=None):
     if phase in failures:
         ok = (result.returncode == 1 and not result.stdout and clean
               and not server.redirected and not server.rejected
-              and server.injected == len(routes) > 0
-              and b"fixture rejected: 502" in result.stderr.splitlines()
+              and server.injected == len(routes) == 1
+              and b"Synthetic launch stopped: upstream-failed" in result.stderr.splitlines()
               and all(r["valid"] for r in server.records))
     if wrong_ca:
         ok = (result.returncode == 1 and not result.stdout and clean
-              and not routes and server.rejected > 0)
+              and not routes and server.rejected == 1
+              and b"Synthetic launch stopped: upstream-failed" in result.stderr.splitlines())
     print(json.dumps(dict(client=client, ok=ok, requests=len(routes), clean=clean,
                           wrong_ca=wrong_ca, phase=phase, rejected=server.rejected)), flush=True)
     return ok

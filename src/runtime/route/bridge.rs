@@ -95,6 +95,11 @@ impl Bridge {
         self.private = Some((auth, workspace));
     }
 
+    #[cfg(unix)]
+    pub(super) fn is_bound(&self) -> bool {
+        self.private.is_some()
+    }
+
     fn home(&self) -> Result<String, u16> {
         match &self.private {
             Some((_, home)) => Ok(home.clone()),
