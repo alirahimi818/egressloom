@@ -13,7 +13,7 @@
       reset: 'Restore defaults', download: 'Export routes.json',
       restored: 'Draft reset. Previously exported files are unchanged.',
       exported: 'Download requested. The file is not applied automatically.',
-      run: 'Run a local demo', instructions: 'Save routes.json in the project root, then run this command there. Only synthetic data goes to a local test server.',
+      run: 'Run a local route self-test', instructions: 'Save routes.json in the project root, then run this command there. Only synthetic data goes to a local test server.',
       none: 'All demo routes are disabled. Enable a client to see its command.',
       error: 'The client catalog is unavailable. Export is disabled.',
       noStorage: 'Browser storage is unavailable. This draft lasts only until reload.'
@@ -27,7 +27,7 @@
       reset: 'Standard wiederherstellen', download: 'routes.json exportieren',
       restored: 'Entwurf zurückgesetzt. Bereits exportierte Dateien bleiben unverändert.',
       exported: 'Download angefordert. Die Datei wird nicht automatisch angewendet.',
-      run: 'Lokale Demo starten', instructions: 'Speichern Sie routes.json im Projektstamm und führen Sie dort diesen Befehl aus. Nur synthetische Daten gehen an einen lokalen Testserver.',
+      run: 'Lokalen Routenselbsttest starten', instructions: 'Speichern Sie routes.json im Projektstamm und führen Sie dort diesen Befehl aus. Nur synthetische Daten gehen an einen lokalen Testserver.',
       none: 'Alle Demo-Routen sind deaktiviert. Aktivieren Sie einen Client, um den Befehl zu sehen.',
       error: 'Der Client-Katalog ist nicht verfügbar. Kein Export möglich.',
       noStorage: 'Browserspeicher nicht verfügbar. Der Entwurf bleibt nur bis zum Neuladen erhalten.'
@@ -122,7 +122,7 @@
     get('client-reset').disabled = get('client-export').disabled = !total;
     get('demo-help').textContent = !total ? t.error : active.length ? t.instructions : t.none;
     const client = active.includes('claude') ? 'claude' : active[0];
-    get('demo-command').textContent = client ? 'make demo-client CLIENT=' + client + ' SETTINGS=routes.json' : '';
+    get('demo-command').textContent = client ? 'make self-test CLIENT=' + client + ' SETTINGS=routes.json' : '';
     get('client-feedback').textContent = '';
   }
 

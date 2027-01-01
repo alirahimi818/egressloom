@@ -29,9 +29,9 @@ jobs:
         with:
           persist-credentials: false
       - if: runner.os != 'Windows'
-        run: make check test-install test-upgrade test-user-install
+        run: make check test-install
       - if: runner.os == 'Linux'
-        run: make test-container
+        run: sh evaluation/deployment/container.sh
       - if: runner.os == 'Windows'
         shell: pwsh
         run: ./examples/offline/package.ps1

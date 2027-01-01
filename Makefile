@@ -21,7 +21,7 @@ export SCHEMA INPUT CASE SEED ROUNDS POLICY
 
 .PHONY: help setup build release install reload uninstall self-test inspect inspect-record packs
 .PHONY: fmt lint test test-core test-release random replay extended bench report
-.PHONY: check baseline panel package test-install test-upgrade test-container clean
+.PHONY: check baseline panel package test-install clean
 
 help: ## Show commands and common overrides
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / {printf "  %-17s %s\n", $$1, $$2}' Makefile
@@ -47,8 +47,20 @@ reload: install ## Recompile and atomically refresh the local CLI
 uninstall: ## Remove only the local development CLI
 	rm -f "$(DEV)/$(CLI)"
 
-self-test: ## Check offline masking, restoration and denial
+self-test: export CLIENT := $(CLIENT)
+ifneq ($(origin SETTINGS),undefined)
+self-test: export EGRESSLOOM_SETTINGS := $(SETTINGS)
+endif
+self-test: ## Check offline protection or a synthetic CLIENT route with optional SETTINGS
+ifeq ($(origin CLIENT),undefined)
+ifneq ($(origin SETTINGS),undefined)
+	@echo "Specify CLIENT with SETTINGS" >&2; exit 2
+endif
 	$(CARGO) run --quiet --locked --bin $(CLI) -- self-test
+else
+	$(CARGO) build --locked --example client
+	python3 evaluation/client/native.py "$(OUT)/debug/examples/client" "$$CLIENT" --self-test
+endif
 
 inspect: ## Inspect synthetic INPUT with optional POLICY
 	@set --; if test -n "$$POLICY"; then set -- --policy "$$POLICY"; fi; \
@@ -101,86 +113,35 @@ baseline: panel ## Verify deterministic local panel output
 panel: ## Generate the local coverage panel report
 	$(CARGO) run --locked --bin egressloom
 
-check: lint test baseline test-client-controls test-bridge ## Run the same checks as branch CI
+check: lint test baseline ## Run the same checks as branch CI
+	$(CARGO) test --locked --example client
+	python3 evaluation/client/test_portable.py
+	python3 evaluation/client/test_self_test.py
 
 package: ## Create the local unsigned native archive
 	sh examples/offline/package.sh
 
-test-install: ## Exercise installation and removal in a private prefix
+test-install: ## Rehearse installation, upgrade, rollback and removal
 	sh evaluation/deployment/offline.sh
-
-test-upgrade: ## Build an archive and rehearse rollback
 	sh evaluation/deployment/upgrade.sh
-
-test-container: ## Probe the built Linux archive in isolated Docker
-	sh evaluation/deployment/container.sh
-
-clean: ## Remove Cargo outputs, reports and the development install
-	$(CARGO) clean
-
-.PHONY: test-upgrade-alpha
-test-upgrade-alpha: ## Rehearse rollback from the current build to pinned alpha.1
-	sh evaluation/deployment/upgrade-alpha.sh
-
-.PHONY: test-clients
-test-clients: ## Rehearse Codex and OpenCode HTTPS probes outside the checkout
-	$(CARGO) build --locked --example client
-	python3 evaluation/client/portable.py "$(OUT)/debug/examples/client"
-
-.PHONY: test-clients-linux
-test-clients-linux: ## Build fresh Linux fixtures and run without external networking
-	sh evaluation/client/linux/test.sh
-
-CLIENT ?= codex
-doctor: export CLIENT := $(CLIENT)
-.PHONY: doctor test-doctor
-doctor: ## Check one trusted client on PATH (CLIENT=codex, opencode or claude)
-	$(CARGO) run --locked --quiet --bin egressloom-doctor -- "$$CLIENT"
-
-test-doctor: ## Exercise the isolated client compatibility command
-	$(CARGO) test --locked --test doctor
-
-.PHONY: test-user-install
-test-user-install: package ## Test the POSIX user installer in disposable homes
 	@set -eu; host=$$(rustc -vV | sed -n 's/^host: //p'); \
 	work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	tar -xzf "$(OUT)/egressloom-offline-$$host.tar.gz" -C "$$work"; \
 	sh evaluation/deployment/user-install.sh "$$work"
 
-.PHONY: demo-client self-test-client
-self-test-client: ## Check masked delivery, TLS rejection and recovery for CLIENT
-demo-client self-test-client: export CLIENT := $(CLIENT)
+clean: ## Remove Cargo outputs, reports and the development install
+	$(CARGO) clean
+
+.PHONY: test-clients-linux
+test-clients-linux: ## Build fresh Linux fixtures and run without external networking
+	sh evaluation/client/linux/test.sh
+
+.PHONY: doctor
+doctor: export CLIENT := $(CLIENT)
+doctor: export SETTINGS := $(SETTINGS)
+doctor: ## Validate SETTINGS or check one trusted CLIENT version on PATH
 ifneq ($(origin SETTINGS),undefined)
-demo-client self-test-client: export EGRESSLOOM_SETTINGS := $(SETTINGS)
-endif
-demo-client: ## Run one local synthetic TLS demo (CLIENT=codex, opencode or claude)
-demo-client self-test-client:
-	$(CARGO) build --locked --example client
-	python3 evaluation/client/native.py "$(OUT)/debug/examples/client" "$$CLIENT" $(if $(filter self-test-client,$@),--self-test)
-
-.PHONY: test-client-controls
-test-client-controls: ## Verify preflight refusal and cancellation without real clients
-	python3 evaluation/client/test_portable.py
-	python3 evaluation/client/test_self_test.py
-	python3 -I -S evaluation/client/bundle/test_bundle.py
-
-.PHONY: test-bridge
-test-bridge: ## Check native per-launch credential isolation
-	$(CARGO) test --locked --example client
-
-.PHONY: check-settings
-check-settings: export SETTINGS := $(SETTINGS)
-check-settings: ## Validate SETTINGS=routes.json without starting clients
 	$(CARGO) run --locked --quiet --bin egressloom-doctor -- --check-settings "$$SETTINGS"
-
-.PHONY: package-client
-package-client: ## Build the unsigned standalone synthetic route check (POSIX)
-	$(CARGO) build --locked --release --example client
-	python3 -I -S evaluation/client/bundle/build.py "$(OUT)" "$$(rustc -vV | sed -n 's/^host: //p')"
-
-.PHONY: test-client-package test-client-package-linux
-test-client-package: package-client ## Exercise the portable check with trusted clients on PATH
-	sh evaluation/client/bundle/check.sh "$(OUT)/egressloom-check-$$(rustc -vV | sed -n 's/^host: //p').pyz"
-
-test-client-package-linux: ## Exercise the bundle in an isolated Linux runtime
-	sh evaluation/client/linux/test.sh standalone
+else
+	$(CARGO) run --locked --quiet --bin egressloom-doctor -- "$${CLIENT:-codex}"
+endif

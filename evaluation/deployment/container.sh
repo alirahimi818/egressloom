@@ -1,5 +1,5 @@
 #!/bin/sh
-# Probe the exact archive from test-upgrade, not an independently rebuilt binary.
+# Probe the exact archive from test-install, not an independently rebuilt binary.
 set -eu
 cd "$(dirname "$0")/../.."
 host=$(rustc -vV | sed -n 's/^host: //p')

@@ -10,9 +10,9 @@ import tempfile
 LAB = Path(__file__).resolve().parents[2].parent / ".egressloom-local/.lab/node_modules/.bin"
 
 
-def executable(name, *, prefer_lab=True):
+def executable(name):
     candidate = LAB / name
-    if prefer_lab and candidate.is_file() and os.access(candidate, os.X_OK):
+    if candidate.is_file() and os.access(candidate, os.X_OK):
         return candidate
     located = shutil.which(name)
     if not located:
