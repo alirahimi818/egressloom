@@ -12,14 +12,15 @@ import tempfile
 from discovery import executable
 
 
-def run_group(argv, env, home):
+def run_group(argv, env, home, *, stdin=None):
     # The fixture, bridge and CLI share a new process group. On interruption
     # do not leave a listener or worker holding a disposable home open.
     with subprocess.Popen(argv, env=env, cwd=home, start_new_session=True,
-                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
+                          stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL) as child:
         try:
-            stdout, _ = child.communicate(timeout=60)
+            stdout, _ = child.communicate(input=stdin, timeout=60)
         except (KeyboardInterrupt, subprocess.TimeoutExpired):
             try:
                 os.killpg(child.pid, signal.SIGKILL)

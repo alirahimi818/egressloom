@@ -76,7 +76,9 @@ class Destination(BaseHTTPRequestHandler):
             raw = self.rfile.read(length)
             body = json.loads(raw.decode())
             if not (self.path == "/v1/chat/completions"
-                    and self.headers.get_all("Authorization") == ["Bearer synthetic"]
+                    and "x-api-key" not in self.headers
+                    and self.headers.get_all("Authorization") == [
+                        "Bearer " + getattr(self.server, "provider_key", "synthetic")]
                     and len(raw) == length):
                 raise ValueError
             record["body_bytes"] = len(raw)

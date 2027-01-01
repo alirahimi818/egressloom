@@ -109,8 +109,11 @@ class Destination(BaseHTTPRequestHandler):
         self.server.records.append(record)
         try:
             length = int(self.headers["Content-Length"])
-            blocked = ("authorization", "session-id", "thread-id", "x-client-request-id", "originator")
+            key = getattr(self.server, "provider_key", None)
+            expected = ["Bearer " + key] if key else None
+            blocked = ("x-api-key", "session-id", "thread-id", "x-client-request-id", "originator")
             if (self.path != "/v1/responses" or not 0 < length <= 65536
+                    or self.headers.get_all("Authorization") != expected
                     or any(k.lower() in blocked or k.lower().startswith("x-codex-")
                            for k in self.headers)):
                 raise ValueError

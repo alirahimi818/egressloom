@@ -4,6 +4,7 @@ from http.server import ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import secrets
 import ssl
 import subprocess
 import sys
@@ -53,6 +54,8 @@ def trial(binary, client, trust, scratch, wrong_ca=False, home=None):
     with Observer(("127.0.0.1", 0), handler) as server:
         server.workspace = "egressloom-probe-"
         server.records = []
+        nonce = secrets.token_hex(32)
+        server.provider_key = "fixture-" + nonce
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(trust / "valid.pem", trust / "leaf.key")
         server.socket = context.wrap_socket(server.socket, server_side=True)
@@ -61,7 +64,7 @@ def trial(binary, client, trust, scratch, wrong_ca=False, home=None):
         ca = trust / ("other.pem" if wrong_ca else "trusted.pem")
         try:
             result = run_group([binary, str(server.server_port), "--launch", client,
-                                "--ca", ca], env, scratch)
+                                "--ca", ca], env, scratch, stdin=nonce.encode("ascii"))
         finally:
             server.shutdown()
             worker.join()

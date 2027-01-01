@@ -62,6 +62,11 @@ impl Bridge {
     }
 
     #[cfg(unix)]
+    pub(super) fn authenticate(&mut self, input: impl Read) -> Result<(), &'static str> {
+        self.upstream.authenticate(input)
+    }
+
+    #[cfg(unix)]
     pub(super) fn bind(&mut self, auth: zeroize::Zeroizing<String>, workspace: String) {
         self.private = Some((auth, workspace));
     }
@@ -97,7 +102,9 @@ impl Bridge {
             values.next().is_none().then_some(first)
         };
         if let Some((auth, _)) = &self.private {
-            if header("Authorization") != Some(auth.as_str()) {
+            if header("Authorization") != Some(auth.as_str())
+                || request.headers().iter().any(|h| h.field.equiv("x-api-key"))
+            {
                 return Err(403);
             }
         } else if self.mode == Mode::Codex {
@@ -112,9 +119,7 @@ impl Bridge {
             return Err(403);
         }
         if self.mode == Mode::Claude
-            && (self.private.is_none()
-                || header("anthropic-version") != Some("2023-06-01")
-                || request.headers().iter().any(|h| h.field.equiv("x-api-key")))
+            && (self.private.is_none() || header("anthropic-version") != Some("2023-06-01"))
         {
             return Err(403);
         }

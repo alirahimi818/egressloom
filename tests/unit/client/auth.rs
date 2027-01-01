@@ -53,3 +53,24 @@ fn private_fields_cannot_be_forwarded_as_content() {
         assert_eq!(bridge.dispatch(&body), Err(403));
     }
 }
+
+#[test]
+fn authenticated_clients_cannot_supply_a_provider_key() {
+    for mode in [Mode::Claude, Mode::Codex, Mode::Text] {
+        let mut bridge = Bridge::new(1, None, mode, Lifecycle::default());
+        bridge.bind(
+            zeroize::Zeroizing::new("Bearer local".into()),
+            "/tmp/fixture".into(),
+        );
+        let mut request = TestRequest::new()
+            .with_method(Method::Post)
+            .with_path(mode.path())
+            .with_header("Authorization: Bearer local".parse().unwrap())
+            .with_header("X-Api-Key: fixture-client-supplied".parse().unwrap())
+            .with_header("anthropic-version: 2023-06-01".parse().unwrap())
+            .with_header("Content-Type: application/json".parse().unwrap())
+            .with_body("{}")
+            .into();
+        assert_eq!(bridge.exchange(&mut request), Err(403));
+    }
+}

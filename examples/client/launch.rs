@@ -24,6 +24,7 @@ pub(super) fn run(client: &str, port: u16, ca: &str) -> Result<(), &'static str>
     }
     let session = Lifecycle::default();
     let mut bridge = Bridge::new(port, Some(ca), mode, session.clone());
+    bridge.authenticate(std::io::stdin().lock())?;
     let demo = Demo::prepare(client, local)?;
     bridge.bind(demo.authorization(), demo.workspace()?);
     let watch = session.clone();

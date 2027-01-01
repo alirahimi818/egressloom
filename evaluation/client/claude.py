@@ -43,10 +43,11 @@ class Destination(BaseHTTPRequestHandler):
         try:
             length = int(self.headers["Content-Length"])
             if (self.path != "/v1/messages?beta=true" or not 0 < length <= 65536
+                    or self.headers.get_all("x-api-key") != [self.server.provider_key]
                     or self.headers.get_all("anthropic-version") != ["2023-06-01"]
                     or any(name.lower() not in {"host", "content-type", "content-length",
                                                 "accept", "accept-encoding", "user-agent",
-                                                "connection", "anthropic-version"}
+                                                "connection", "anthropic-version", "x-api-key"}
                            for name in self.headers)):
                 raise ValueError
             raw = self.rfile.read(length)

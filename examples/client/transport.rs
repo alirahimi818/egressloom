@@ -2,14 +2,23 @@
 use super::lifecycle::Lifecycle;
 use egressloom::decode::MAX_BYTES;
 use std::time::Duration;
+use zeroize::Zeroizing;
 const RESPONSE_LIMIT: u64 = 1024 * 1024;
+
+enum Auth {
+    Legacy(Option<&'static str>),
+    #[cfg(unix)]
+    Witness(Zeroizing<String>),
+    #[cfg(unix)]
+    Rejected,
+}
 
 pub(super) struct Transport {
     session: Lifecycle,
     http: ureq::Agent,
     destination: String,
     messages: bool,
-    auth: Option<&'static str>,
+    auth: Auth,
 }
 
 impl Transport {
@@ -39,15 +48,36 @@ impl Transport {
         let http = config.build().new_agent();
         Self {
             session,
-            auth,
+            auth: Auth::Legacy(auth),
             http,
             messages: path == "/v1/messages?beta=true",
             destination: format!("{scheme}://127.0.0.1:{port}{path}"),
         }
     }
 
+    // Only the supervised TLS fixture accepts a fresh witness credential.
+    // The local client bearer is never an input to this method.
+    #[cfg(unix)]
+    pub(super) fn authenticate(&mut self, input: impl std::io::Read) -> Result<(), &'static str> {
+        use std::io::Read;
+        self.auth = Auth::Rejected;
+        let mut nonce = Zeroizing::new(String::with_capacity(65));
+        input
+            .take(65)
+            .read_to_string(&mut nonce)
+            .map_err(|_| "provider-auth")?;
+        if !self.destination.starts_with("https://127.0.0.1:")
+            || nonce.len() != 64
+            || !nonce.bytes().all(|b| b.is_ascii_hexdigit())
+        {
+            return Err("provider-auth");
+        }
+        self.auth = Auth::Witness(nonce);
+        Ok(())
+    }
+
     pub(super) fn send(&self, body: &serde_json::Value) -> Result<Vec<u8>, u16> {
-        let payload = body.to_string();
+        let payload = Zeroizing::new(body.to_string());
         if payload.len() > MAX_BYTES {
             return Err(413);
         }
@@ -57,9 +87,25 @@ impl Transport {
         if self.messages {
             outgoing = outgoing.header("anthropic-version", "2023-06-01");
         }
-        if let Some(auth) = self.auth {
-            outgoing = outgoing.header("Authorization", auth);
-        }
+        outgoing = match &self.auth {
+            Auth::Legacy(None) => outgoing,
+            Auth::Legacy(Some(value)) => outgoing.header("Authorization", *value),
+            #[cfg(unix)]
+            Auth::Rejected => return Err(403),
+            #[cfg(unix)]
+            Auth::Witness(nonce) => {
+                if payload.contains(nonce.as_str()) {
+                    return Err(403);
+                }
+                let (name, prefix) = if self.messages {
+                    ("x-api-key", "fixture-")
+                } else {
+                    ("Authorization", "Bearer fixture-")
+                };
+                let value = Zeroizing::new(format!("{prefix}{}", nonce.as_str()));
+                outgoing.header(name, value.as_str())
+            }
+        };
         if self.session.cancelled() {
             return Err(499);
         }
@@ -91,3 +137,7 @@ impl Transport {
         Ok(data)
     }
 }
+
+#[cfg(all(test, unix))]
+#[path = "../../tests/unit/client/transport.rs"]
+mod tests;
