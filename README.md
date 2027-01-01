@@ -15,6 +15,7 @@ With Rust, Cargo and Make installed, run from the project root:
 Open the [local panel](panel/index.html) after generating its report. The panel
 shows synthetic examples and exports client settings. It does not activate a proxy.
 
+- [Native package previews](packaging/README.md)
 - [Offline inspection and limitations](docs/offline.md)
 - [Client settings and diagnostics](docs/client-lifecycle.md)
 - [Detector packs](docs/packs.md)

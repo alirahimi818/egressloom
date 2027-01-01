@@ -118,8 +118,17 @@ check: lint test baseline ## Run the same checks as branch CI
 	python3 evaluation/client/test_portable.py
 	python3 evaluation/client/test_self_test.py
 
-package: ## Create the local unsigned native archive
+FORMAT ?= archive
+export FORMAT
+package: ## Build archive or set FORMAT=pkg, deb, rpm or msi
+ifeq ($(FORMAT),archive)
 	sh examples/offline/package.sh
+else ifeq ($(FORMAT),msi)
+	sh packaging/windows/package.sh
+else
+package: release
+	sh packaging/native.sh "$$FORMAT"
+endif
 
 test-install: release ## Rehearse installation, upgrade, rollback and removal
 	sh evaluation/deployment/offline.sh
