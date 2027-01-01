@@ -47,6 +47,30 @@ ROUTES = {
 }
 
 
+def tool_stream(client, reply):
+    # Keep the valid opening event; the next event requests a tool rather than text.
+    opening, boundary, rest = reply.partition(b"\n\n")
+    if not boundary:
+        raise ValueError("missing opening event")
+    if client == "claude":
+        kind = "content_block_start"
+        event = dict(type=kind, index=0, content_block=dict(
+            type="tool_use", id="tool_1", name="fixture_only", input={}))
+    elif client == "codex":
+        kind = "response.output_item.added"
+        event = dict(type=kind, output_index=0, item=dict(
+            type="function_call", id="fc_1", call_id="call_1", name="fixture_only",
+            arguments="{}", status="in_progress"))
+    else:
+        delta = dict(tool_calls=[dict(index=0, id="call_1", type="function",
+                                      function=dict(name="fixture_only", arguments="{}"))])
+        event = dict(id="chatcmpl-demo", model="sample", created=1,
+                     object="chat.completion.chunk",
+                     choices=[dict(index=0, delta=delta, finish_reason=None)])
+        return opening + boundary + f"data: {json.dumps(event)}\n\n".encode() + rest
+    return opening + boundary + f"event: {kind}\ndata: {json.dumps(event)}\n\n".encode() + rest
+
+
 def health(port, trust):
     connection = HTTPSConnection("127.0.0.1", port, timeout=3,
                                  context=ssl.create_default_context(cafile=str(trust / "trusted.pem")))
@@ -63,10 +87,12 @@ def trial(binary, client, trust, scratch, phase="initial", home=None):
     wrong_ca = phase == "untrusted"
 
     failures = {"redirect": 307, "outage": 503, "ambiguous": 200,
-                "disconnect": 200, "truncated": 200}
+                "disconnect": 200, "truncated": 200, "tool": 200, "protocol": 200}
 
     class Witness(handler):
         def send_stream(self, reply):
+            if phase == "tool":
+                reply = tool_stream(client, reply)
             if phase == "disconnect":
                 # Close halfway through the advertised HTTP entity.
                 return super().send_stream(reply[:len(reply) // 2], declared_length=len(reply))
@@ -106,6 +132,11 @@ def trial(binary, client, trust, scratch, phase="initial", home=None):
                     self.send_header("Location", "/unexpected")
                 return
             super().send_response(code, message)
+
+        def send_header(self, keyword, value):
+            if phase == "protocol" and keyword.lower() == "content-type":
+                value = "application/octet-stream"
+            super().send_header(keyword, value)
 
         def end_headers(self):
             if phase == "ambiguous" and self.command == "POST":

@@ -77,8 +77,9 @@ A version match always reports `protected: false`; it does not start a route.
 ## Interrupted replies
 
 The supervised loopback route buffers the response before releasing it. A TLS
-failure, redirect, provider error, conflicting stream types, early disconnect or
-missing completion event ends the run with `upstream-failed`. The client gets
+failure, redirect, provider error, unsupported or conflicting media type, tool
+request in a text-only reply, early disconnect or missing completion event
+ends the run with `upstream-failed`. The client gets
 no partial display from that exchange. The launcher stops the session rather
 than forwarding client retries: the destination may already have processed
 the masked request. A fresh run uses a new profile and credentials.
