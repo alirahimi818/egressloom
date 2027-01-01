@@ -20,7 +20,12 @@ impl Drop for Fixture {
 
 impl Fixture {
     fn new() -> Self {
-        let path = std::env::temp_dir().canonicalize().unwrap().join(format!(
+        // Windows canonicalization produces verbatim paths that Git for Windows
+        // does not consistently accept as work trees.
+        let temp = std::env::temp_dir();
+        #[cfg(unix)]
+        let temp = temp.canonicalize().unwrap();
+        let path = temp.join(format!(
             "egressloom history {:016x}",
             getrandom::u64().unwrap()
         ));
@@ -33,16 +38,22 @@ impl Fixture {
     }
 
     fn git(&self, args: &[&str]) -> String {
-        let output = Command::new("git")
-            .current_dir(&self.0)
-            .env_clear()
+        let mut git = Command::new("git");
+        git.current_dir(&self.0).env_clear();
+        #[cfg(windows)]
+        {
+            git.env("SystemRoot", std::env::var_os("SystemRoot").unwrap())
+                .env("TEMP", &self.0)
+                .env("TMP", &self.0);
+        }
+        let output = git
             .env("HOME", &self.0)
             .env("XDG_CONFIG_HOME", &self.0)
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", self.0.join("config"))
             .env("GIT_ATTR_NOSYSTEM", "1")
-            .env("GIT_DIR", self.0.join(".git"))
-            .env("GIT_WORK_TREE", &self.0)
+            .env("GIT_DIR", ".git")
+            .env("GIT_WORK_TREE", ".")
             .env("GIT_ALLOW_PROTOCOL", "")
             .env("GIT_TERMINAL_PROMPT", "0")
             .env("LC_ALL", "C")
@@ -61,7 +72,12 @@ impl Fixture {
             .args(args)
             .output()
             .unwrap();
-        assert!(output.status.success(), "fixture git {} failed", args[0]);
+        assert!(
+            output.status.success(),
+            "fixture git {} failed: {}",
+            args[0],
+            String::from_utf8_lossy(&output.stderr)
+        );
         String::from_utf8(output.stdout).unwrap()
     }
 }
