@@ -105,12 +105,12 @@ fn probe(mut cmd: Command, path: &OsStr, timeout: Duration) -> Result<String, &'
         .open(home.join("version"))
         .map_err(|_| FAILED)?;
     let stdout = output.try_clone().map_err(|_| FAILED)?;
-    let mut child = cmd
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .stdout(stdout)
-        .spawn()
-        .map_err(|_| FAILED)?;
+    let mut child = super::process::spawn(
+        cmd.stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .stdout(stdout),
+    )
+    .map_err(|_| FAILED)?;
     let deadline = Instant::now() + timeout;
     let failure = loop {
         match child.try_wait() {
@@ -128,8 +128,7 @@ fn probe(mut cmd: Command, path: &OsStr, timeout: Duration) -> Result<String, &'
         thread::sleep(Duration::from_millis(10));
     };
     if let Some(error) = failure {
-        let _ = child.kill();
-        let _ = child.wait();
+        super::process::terminate(&mut child);
         return Err(error);
     }
     output.rewind().map_err(|_| FAILED)?;

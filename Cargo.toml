@@ -36,3 +36,6 @@ features = ["rustls"]
 
 [dev-dependencies]
 tiny_http = { version = "0.12", default-features = false }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

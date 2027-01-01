@@ -133,6 +133,7 @@ name = "egressloom"
 version = "0.1.0-alpha.1"
 dependencies = [
  "getrandom 0.3.4",
+ "libc",
  "regex",
  "serde",
  "serde_json",

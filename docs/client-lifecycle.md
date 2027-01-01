@@ -70,5 +70,6 @@ only with trusted executables and interpreters on PATH. The Rust doctor command 
 client with `--version` in a disposable home and does not forward account
 variables. It reports a JSON version match (exit 0) or failure (1); invalid
 arguments return 2. Unknown output is never echoed. The five-second timeout
-stops the direct child, not an entire process tree. This is not a network sandbox.
+stops the probe process group. Cancelled or timed-out demos also stop their
+process group. Descendants that create a separate session can escape this group. This is not a network sandbox.
 A version match always reports `protected: false`; it does not start a route.

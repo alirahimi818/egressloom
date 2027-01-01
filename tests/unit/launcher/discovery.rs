@@ -54,3 +54,20 @@ fn deadline_stops_a_stalled_probe() {
         Err("timeout")
     );
 }
+
+#[test]
+fn timeout_stops_the_wrapper_and_its_worker() {
+    let outer = Profile::new().unwrap();
+    let marker = outer.0.join("late-write");
+    let mut cmd = Command::new("/bin/sh");
+    cmd.arg("-c")
+        .arg("(sleep 1; echo leaked > \"$1\") & wait")
+        .arg("fixture")
+        .arg(&marker);
+    assert_eq!(
+        probe(cmd, OsStr::new("/bin:/usr/bin"), Duration::from_millis(300)),
+        Err("timeout")
+    );
+    thread::sleep(Duration::from_secs(1));
+    assert!(!marker.exists());
+}

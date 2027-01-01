@@ -129,10 +129,7 @@ stream_max_retries = 0
         // must not hold the launcher open after the direct child exits.
         let (reader, writer) = UnixStream::pair().map_err(|_| "display")?;
         reader.set_nonblocking(true).map_err(|_| "display")?;
-        let mut child = self
-            .command
-            .stdout(OwnedFd::from(writer))
-            .spawn()
+        let mut child = super::process::spawn(self.command.stdout(OwnedFd::from(writer)))
             .map_err(|_| "launch")?;
         drop(self.command);
         let deadline = Instant::now() + timeout;
@@ -144,8 +141,7 @@ stream_max_retries = 0
                     thread::sleep(Duration::from_millis(20))
                 }
                 _ => {
-                    let _ = child.kill();
-                    let _ = child.wait();
+                    super::process::terminate(&mut child);
                     return Err(if cancelled() { "cancelled" } else { "timeout" });
                 }
             }
