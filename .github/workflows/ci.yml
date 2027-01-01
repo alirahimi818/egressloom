@@ -17,3 +17,20 @@ jobs:
         with:
           persist-credentials: false
       - run: make check
+  windows-tests:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Test Windows paths and offline CLI
+        shell: pwsh
+        run: |
+          cargo test --locked --no-fail-fast 2>&1 | ForEach-Object {
+            if ("$_" -match '^test ([A-Za-z0-9_:]+) \.\.\. FAILED$') {
+              Write-Output "::error::Failed Rust test: $($Matches[1])"
+            }
+            Write-Output "$_"
+          }
+          exit $LASTEXITCODE
