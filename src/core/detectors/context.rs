@@ -1,10 +1,13 @@
 //! Narrow prose cues and address continuations. Not general entity recognition.
+mod address;
+mod person;
+
 use crate::Denial;
 use regex::Regex;
 use std::ops::Range;
 
 pub(super) enum Context {
-    Person(Regex),
+    Captured(Regex),
     Address(Regex),
 }
 
@@ -13,28 +16,27 @@ impl Context {
         let Some(mode) = spec.get("context") else {
             return Ok(None);
         };
+        if mode == "de-plate" && spec["entity"] == "vehicle-plate" && spec["id"] == "de-plate" {
+            let source = spec["pattern"].as_str().ok_or(Denial::Configuration)?;
+            let cue = r#"(?i:\b(?:kennzeichen|nummernschild|license plate|licence plate|plate|vehicle)["']?[ \t]*[:=][ \t]*["']?)"#;
+            let pattern =
+                Regex::new(&format!(r"{cue}((?i:{source}))")).map_err(|_| Denial::Configuration)?;
+            return Ok(Some(Self::Captured(pattern)));
+        }
         if spec.get("labels").is_none() {
             return Err(Denial::Configuration);
         }
-        let compile = |s: &str| Regex::new(s).map_err(|_| Denial::Configuration);
-        match (mode.as_str(), spec["entity"].as_str()) {
-            (Some("person"), Some("full-name")) => {
-                let word = r"\p{Lu}[\p{Ll}\p{M}]+(?:[-'’]\p{Lu}?[\p{Ll}\p{M}]+)*";
-                let cue = r"(?i:\b(?:contact|ask for|my name is|please call|bitte kontaktieren sie|mein name ist|ansprechpartner ist))";
-                Ok(Some(Self::Person(compile(&format!(
-                    r"{cue}[ \t]+({word}(?:[ \t]+{word}){{1,3}})\b"
-                ))?)))
-            }
-            (Some("address"), Some("full-address")) => Ok(Some(Self::Address(compile(
-                r"(?i)^[ \t]*(?:unit|apt\.?|suite|floor|wohnung|etage|bâtiment|appartement|piso|interno)[ \t]+[\p{L}0-9-]+[ \t]*$|^[ \t]*[0-9]{4,6}[ \t]+[\p{L}\p{M}.'’ -]+$",
-            )?))),
-            _ => Err(Denial::Configuration),
-        }
+        let context = match (mode.as_str(), spec["entity"].as_str()) {
+            (Some("person"), Some("full-name")) => person::pattern().map(Self::Captured),
+            (Some("address"), Some("full-address")) => address::pattern().map(Self::Address),
+            _ => return Err(Denial::Configuration),
+        };
+        context.map(Some).map_err(|_| Denial::Configuration)
     }
 
     pub fn extend(&self, text: &str, spans: &mut Vec<Range<usize>>) {
         match self {
-            Self::Person(pattern) => {
+            Self::Captured(pattern) => {
                 spans.extend(
                     pattern
                         .captures_iter(text)

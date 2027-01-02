@@ -1,4 +1,4 @@
-{"id":"de-plate","group":"country","entity":"vehicle-plate","countries":["DE"],"industries":["automotive"],"en":"Germany · vehicle plates","de":"Deutschland · Kennzeichen","pattern":"\\b[A-ZÄÖÜ]{1,3}[- ][A-Z]{1,2} ?[1-9][0-9]{0,3}[EH]?\\b","cases":[
+{"id":"de-plate","group":"country","entity":"vehicle-plate","countries":["DE"],"industries":["automotive"],"en":"Germany · vehicle plates","de":"Deutschland · Kennzeichen","context":"de-plate","pattern":"\\b[A-ZÄÖÜ]{1,3}[- ][A-Z]{1,2} ?[1-9][0-9]{0,3}[EH]?\\b","cases":[
 ["Claim 42: vehicle B-AB 1234, rear damage",["B-AB 1234"]],
 ["plate=M XY123E; status=pending",["M XY123E"]],
 ["{\"vehicle\":\"K-XY 37H\"}",["K-XY 37H"]],

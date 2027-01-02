@@ -52,3 +52,16 @@ Add a language with two or more text variants and labels for each domain; add co
 ## Exact UTF-8 boundaries
 
 Run `cargo test --locked --release --test boundaries`. The [boundary suite](../../tests/boundaries.rs) separately tests clean input and masked output at 65,535, 65,536 and 65,537 serialized bytes for each language. It includes escaped quotes, backslashes, newlines and emoji. A too-large request must be unsupported; a valid request whose masked output grows beyond the cap must return a limit error without releasing a document. These fixed cases complement random sizes and do not count toward generated matrix totals.
+
+## Context regression cases
+
+Run `cargo test --locked --test context` to exercise the [context suite](../../tests/context.rs).
+For each English and German cue set, seeds 0–199 generate a name, a labelled
+multiline address and one negative control per entity. Failures identify the
+language and seed. The checks compare exact UTF-8 byte ranges, not just the
+number of detections. Separate cases check field delimiters, policy decisions,
+split requests and bytewise restoration.
+
+These are developer regression cases, not independent holdouts. Templates
+repeat across seeds and a postal format does not establish a person's country.
+The panel reports its own small pack fixtures, not the generated test count.
