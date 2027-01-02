@@ -10,7 +10,7 @@ use super::ReleasedDocument;
 
 pub struct Engine {
     rules: Vec<(PackDetector, Rule)>,
-    required: Vec<Box<dyn Detector + Send + Sync>>,
+    required: Vec<(Box<dyn Detector + Send + Sync>, Rule)>,
 }
 
 impl Engine {
@@ -29,8 +29,25 @@ impl Engine {
         mut self,
         detector: impl Detector + Send + Sync + 'static,
     ) -> Self {
-        self.required.push(Box::new(detector));
+        self.required.push((Box::new(detector), Rule::Mask));
         self
+    }
+
+    /// Attach trusted local inference returning leading name words or full names as byte spans.
+    /// Full-name candidates inherit ask/deny and always mask at minimum.
+    pub fn with_person_model(
+        mut self,
+        model: impl Detector + Send + Sync + 'static,
+    ) -> Result<Self, Denial> {
+        let rule = self
+            .rules
+            .iter()
+            .find(|(pack, _)| pack.is_person())
+            .map(|(_, rule)| *rule)
+            .ok_or(Denial::Configuration)?;
+        let detector = crate::detectors::PersonModel::new(model)?;
+        self.required.push((Box::new(detector), rule));
+        Ok(self)
     }
 
     /// The caller must drop this request's vault on completion or cancellation.
@@ -95,12 +112,19 @@ impl Engine {
                 }
                 _ => scan()?,
             };
-            for detector in &self.required {
+            for (detector, rule) in &self.required {
                 let hits = policy::checked_spans(detector.as_ref(), &text)?;
-                if structural && !hits.is_empty() {
+                if hits.is_empty() {
+                    continue;
+                }
+                if structural || matches!(rule, Rule::Deny) {
                     return Err(Denial::Policy);
                 }
-                masks.extend(hits);
+                if matches!(rule, Rule::Ask) {
+                    pending = true;
+                } else {
+                    masks.extend(hits);
+                }
             }
             // A whole-field mask supersedes narrower matches, never a denial.
             if matches!(field, Field::Mask) && !text.is_empty() {

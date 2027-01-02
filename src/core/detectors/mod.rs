@@ -18,6 +18,7 @@ impl Detector for Pattern {
 }
 
 mod context;
+pub(crate) use context::PersonModel;
 mod iban;
 mod labels;
 mod validators;
@@ -31,6 +32,10 @@ pub struct PackDetector {
 }
 
 impl PackDetector {
+    pub(crate) fn is_person(&self) -> bool {
+        matches!(self.context, Some(context::Context::Person(_)))
+    }
+
     pub fn compile(spec: &serde_json::Value) -> Result<Self, Denial> {
         let accepts: fn(&str) -> bool = match spec.get("validator") {
             None => |_| true,

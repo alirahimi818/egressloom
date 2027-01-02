@@ -3,6 +3,7 @@ use crate::{decode, detectors::PackDetector, Denial};
 pub const DEFAULT_POLICY: &str = r#"{"base-email":"mask","base-git-identity":"mask","base-secret-assignment":"mask","base-person-label":"mask","base-address-label":"mask","de-plate":"mask","finance-card":"mask","finance-iban":"mask","finance-iban-eu":"mask","automotive-vin":"mask"}"#;
 use super::catalog::PACKS;
 
+#[derive(Clone, Copy)]
 pub(super) enum Rule {
     Deny,
     Ask,

@@ -1,6 +1,7 @@
 //! Narrow prose cues and address continuations. Not general entity recognition.
 mod address;
 mod person;
+pub(crate) use person::PersonModel;
 
 use crate::Denial;
 use regex::Regex;

@@ -90,6 +90,14 @@ Review and introduction phrases such as `Reviewed by Alex Example` and `Unsere K
 
 Delivery and office location cues can also introduce addresses, including street names like `Am alten Markt 2` and `An der Mühle 9`. A cued street address can include a comma-separated unit before the city, as in `Ship to 27 Meadow Rd., Apt 12B, East Bay, CA 90001`. A labelled or cued street address can include up to three consecutive unit or postcode/locality lines. Recognized shapes include numeric, Polish, Portuguese, Dutch, spaced three-plus-two digit codes and selected UK codes after the city. A continuation like `Sample Bay, NY 10001` or the same shape with a ZIP+4 suffix is also included. These are shape checks, not postal validation. Other values stop at the next separator or line break. Unmarked names and unrecognized continuation lines can still remain visible. Conversely, trailing prose within the same field can be masked. For known layouts use a trusted schema rather than relying on these heuristics.
 
+## Optional local name evidence (Rust only)
+
+`Engine::with_person_model` accepts a trusted in-process `Detector`. The caller supplies inference; the CLI does not ship, download or run a model. The provider sees original text and must stay local. Return complete UTF-8 byte ranges for leading name words or full names (without titles), not raw subword indices. A provider can propose either a given name or a surname as the first word; it must not forward unrelated entity classes. Report all bytes inspected or return an error on truncation or inference failure.
+
+The engine checks these candidates against the full-name grammar. A full name can specify where the surname ends; when both ranges start together it takes precedence over expansion from the first word. Single words, partial words and department-like candidates may be skipped. This is supplementary evidence, not a way to enforce masking of every model output. Use `with_required_detector` for unconditional masking of every supplied span.
+
+Accepted names inherit `ask` and `deny` from `base-person-label`; otherwise they are masked even on `allow`. Existing rule hits are never removed. Invalid byte ranges or incomplete coverage block release. Inference runs on each logical text, even for cached record fields.
+
 ## Incremental record inspection (Rust only)
 
 For repeated edits to one trusted record, call `engine.record_session(&schema)?`
