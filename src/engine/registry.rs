@@ -7,6 +7,7 @@ pub(super) enum Rule {
     Deny,
     Ask,
     Mask,
+    MaskPlate,
     Allow,
 }
 
@@ -29,6 +30,10 @@ pub(super) fn compile(config: &str) -> Result<Vec<(PackDetector, Rule)>, Denial>
                 Some("allow") => Rule::Allow,
                 _ => return Err(Denial::Configuration),
             },
+        };
+        let rule = match (id, rule) {
+            ("de-plate", Rule::Mask) => Rule::MaskPlate,
+            (_, rule) => rule,
         };
         rules.push((PackDetector::compile(&spec)?, rule));
     }

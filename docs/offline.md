@@ -54,8 +54,29 @@ Use a schema chosen by the operator, never supplied by the incoming document. Th
 The bundled example masks the entire family name, street and city regardless of language. Only detected spans in the note are masked. The second command denies the complete document because the note contains an email.
 
 - Objects require exactly the declared keys. A single-element schema array describes every item of a list. Empty input lists are accepted. Unexpected keys, missing fields, duplicate keys, type mismatches and non-string leaves reject the document.
-- Use 'mask' for an entire nonempty value, 'scan' for normal detectors, 'ask' to require approval or 'deny' to block. There is no field-level bypass. Pack-level denial and approval still apply under a whole-field mask. No partial record is returned.
+- Use 'mask' for an entire nonempty value, 'scan' for normal detectors, 'ask' to require approval or 'deny' to block. There is no general field-level bypass. Pack-level denial and approval still apply under a whole-field mask. No partial record is returned.
 - Field names are preserved, not inspected: use fixed non-sensitive keys. Each string is a separate logical value; scan does not join fragments across fields. This is not name recognition in free text or automatic discovery of address fields. Ordinary inspect still accepts only its original protocol subset.
+
+### Release identifiers that resemble German plates
+
+A trusted schema can list exact, already-public identifiers for one release
+field. Never derive this list from a prompt, repository content or model output.
+For example:
+
+```json
+{"build":["release-id",["QA-X 73","CI-R 42"]],"note":"scan"}
+```
+
+With the default policy, `QA-X 73` stays visible in `build` but is masked in
+`note`. The exception applies only to a single whole-value German plate mask.
+It cannot override denial, approval, other packs or required detectors.
+Unlisted nonempty values are masked in full. An actual plate equal to a listed
+ID is indistinguishable in that field: use this only for trusted build metadata.
+For mixed-purpose fields use `scan` or `mask`. Free text has no exception.
+
+Lists contain 1–256 distinct, case-sensitive values of 1–32 ASCII uppercase
+letters, digits, internal spaces or hyphens. No patterns or wildcards. Approved
+values skip incremental reuse so this decision cannot cross field boundaries.
 
 ## Labelled text
 

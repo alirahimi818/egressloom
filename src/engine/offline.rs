@@ -73,8 +73,15 @@ impl Engine {
                     match rule {
                         Rule::Deny => return Err(Denial::Policy),
                         Rule::Ask => pending = true,
-                        Rule::Mask if structural => return Err(Denial::Policy),
-                        Rule::Mask => masks.extend(hits),
+                        Rule::MaskPlate
+                            if matches!(field, Field::ApprovedReleaseId)
+                                && hits.len() == 1
+                                && hits[0] == (0..text.len()) =>
+                        {
+                            continue;
+                        }
+                        Rule::Mask | Rule::MaskPlate if structural => return Err(Denial::Policy),
+                        Rule::Mask | Rule::MaskPlate => masks.extend(hits),
                         Rule::Allow => (),
                     }
                 }
@@ -83,8 +90,10 @@ impl Engine {
             // Only successful records are committed. Ask and deny can never
             // become cache hits. Schema and required detectors run on every edit.
             let mut masks = match cache.as_deref_mut() {
-                Some(cache) => cache.scan(&text, scan)?,
-                None => scan()?,
+                Some(cache) if !matches!(field, Field::ApprovedReleaseId) => {
+                    cache.scan(&text, scan)?
+                }
+                _ => scan()?,
             };
             for detector in &self.required {
                 let hits = policy::checked_spans(detector.as_ref(), &text)?;

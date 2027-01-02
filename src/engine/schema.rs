@@ -1,7 +1,7 @@
 //! Trusted, closed record layouts. Never take the schema from the document.
 use crate::{decode, Denial};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct RecordSchema(Node);
 
@@ -9,11 +9,13 @@ enum Node {
     Object(BTreeMap<String, Node>),
     List(Box<Node>),
     Field(Field),
+    ReleaseIds(BTreeSet<String>),
 }
 
 #[derive(Clone, Copy)]
 pub(super) enum Field {
     Scan,
+    ApprovedReleaseId,
     Mask,
     Ask,
     Deny,
@@ -51,6 +53,29 @@ impl Node {
                 }
                 Ok(Self::Object(fields))
             }
+            // Two-element lists were never valid schema nodes. Do not reinterpret
+            // previously valid objects whose keys resemble directives.
+            Value::Array(items) if items.len() == 2 && items[0] == "release-id" => {
+                let ids = items[1]
+                    .as_array()
+                    .filter(|v| !v.is_empty() && v.len() <= 256)
+                    .ok_or(Denial::Configuration)?;
+                let mut approved = BTreeSet::new();
+                for id in ids {
+                    let id = id.as_str().ok_or(Denial::Configuration)?;
+                    if id.is_empty()
+                        || id.len() > 32
+                        || id.trim() != id
+                        || !id.bytes().all(|b| {
+                            b.is_ascii_uppercase() || b.is_ascii_digit() || matches!(b, b'-' | b' ')
+                        })
+                        || !approved.insert(id.to_owned())
+                    {
+                        return Err(Denial::Configuration);
+                    }
+                }
+                Ok(Self::ReleaseIds(approved))
+            }
             Value::Array(items) if items.len() == 1 => {
                 Ok(Self::List(Box::new(Self::compile(&items[0])?)))
             }
@@ -80,6 +105,14 @@ impl Node {
                 for item in items {
                     node.apply(item, rewrite)?;
                 }
+            }
+            (Self::ReleaseIds(ids), Value::String(text)) => {
+                let action = if ids.contains(text) {
+                    Field::ApprovedReleaseId
+                } else {
+                    Field::Mask
+                };
+                *text = rewrite(text, action)?;
             }
             (Self::Field(action), Value::String(text)) => *text = rewrite(text, *action)?,
             _ => return Err(Denial::Unsupported),
