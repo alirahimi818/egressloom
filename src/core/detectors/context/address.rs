@@ -35,7 +35,7 @@ pub(super) fn patterns() -> Result<Patterns, regex::Error> {
     let named = format!(
         r"(?:Am|Im|An{gap}der|Auf{gap}dem|In{gap}der){gap}(?:\p{{Ll}}+{gap})?(?:{name}{gap})+{number}"
     );
-    let locality = format!(r"{name}(?:{gap}{name})*");
+    let locality = format!(r"(?:(?:St|Ste|Ft|Mt)\.{gap})?{name}(?:{gap}{name})*");
     // A final dot belongs to the sentence unless a locality follows it.
     let district = format!(r"(?P<link>am|im|an{gap}der|auf{gap}der){gap}(?P<district>{locality})");
     let inline_unit = format!(r",{gap}{unit}{gap}[\p{{L}}0-9-]+\b");
@@ -45,11 +45,12 @@ pub(super) fn patterns() -> Result<Patterns, regex::Error> {
     let prose = Regex::new(&format!(
         r"{cue}{gap}(?P<value>(?:{english}|{german}|{named})\b{tail})\b"
     ))?;
-    // Without a cue, require a locality or an explicit unit. Number-last forms also need a
-    // postcode: technical text like "String 1, Boolean" resembles a street.
+    // Distinctive compound streets can stand without a postcode. Keep the
+    // postcode requirement for ambiguous forms like "String 1, Boolean".
+    let compound = format!(r"{name}(?i:straße|strasse|str\.?|weg|allee|gasse|platz){gap}{number}");
     let separator = format!(r"\b\.?(?:{inline_unit})?,{gap}");
     let postal = Regex::new(&format!(
-        r"\b(?P<value>(?:{english}{separator}(?:{before}{gap})?|(?:{street}|{named}){separator}{before}{gap})(?:{unit}{gap}[\p{{L}}0-9-]+\b|{place}))\b"
+        r"\b(?P<value>(?:(?:{english}|{compound}){separator}(?:{before}{gap})?|(?:{street}|{named}){separator}{before}{gap})(?:{unit}{gap}[\p{{L}}0-9-]+\b|{place}))\b"
     ))?;
     Ok(Patterns {
         continuation,
