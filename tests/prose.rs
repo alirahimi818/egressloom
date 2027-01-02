@@ -1,0 +1,82 @@
+use egressloom::{
+    offline::{Engine, DEFAULT_POLICY},
+    Denial,
+};
+use serde_json::json;
+
+#[test]
+fn prose_requires_a_cue_and_preserves_surrounding_text() {
+    let engine = Engine::new(DEFAULT_POLICY).unwrap();
+    let token = regex::Regex::new(r"\[EL_[0-9a-f]{32}\]").unwrap();
+    for (cue, value, tail) in [
+        ("Reviewed by ", "Élodie von Nord", " yesterday."),
+        ("Geprüft von ", "Jörg Müller-Test", "; Status: offen"),
+        ("Our colleague is ", "Ana O’Demo", "."),
+        (
+            "Treffpunkt ist ",
+            "Beispielstraße 14a, 12345 Neustadt",
+            " um 9 Uhr.",
+        ),
+        ("Bitte liefern an ", "Neue Straße 8-10", "."),
+        (
+            "The parcel goes to ",
+            "8 West Sample Drive, Test Harbor",
+            " before noon.",
+        ),
+        ("Deliver to ", "18 Demo Road, Test Bay, CA 92222-0123", "."),
+        ("Meet at ", "6 Example Court, London SW1A 1AA", " at 4."),
+        (
+            "Ship to ",
+            "7 Test Lane\r\nSuite 9\r\nSample Bay, NY 10001",
+            "\r\nPriority: low",
+        ),
+    ] {
+        let input = format!("Case #84001:\n{cue}{value}{tail}");
+        let (doc, vault) = engine.process(&json!({"input":input}).to_string()).unwrap();
+        let body = doc.into_value();
+        let out = body["input"].as_str().unwrap();
+        assert_eq!(
+            token.replace_all(out, "#"),
+            format!("Case #84001:\n{cue}#{tail}")
+        );
+        let mut display = vault.display();
+        assert_eq!(
+            display.push(out.as_bytes()).unwrap() + &display.finish().unwrap(),
+            input
+        );
+    }
+    for text in [
+        "Case #84001: Reviewed by Technical Support.",
+        "Approved by the team.",
+        "Meet at 8 tomorrow.",
+        "Ship to 42 pending orders",
+        "Lieferung an Paketstation 77",
+        "Build 42: West Sample Drive",
+        "Treffpunkt ist um 8 Uhr.",
+    ] {
+        let (doc, _) = engine.process(&json!({"input":text}).to_string()).unwrap();
+        assert_eq!(doc.into_value()["input"], text);
+    }
+}
+
+#[test]
+fn split_prose_enforces_policy_before_any_release() {
+    let wire = json!({"messages":[{"role":"user","content":[
+        {"type":"text","text":"Freigege"},
+        {"type":"text","text":"ben von Ana Demo.\nDeliver to 7 Example Ro"},
+        {"type":"text","text":"ad, Test Bay."}
+    ]}]})
+    .to_string();
+    for (policy, denial) in [
+        (r#"{"base-person-label":"ask"}"#, Denial::ApprovalRequired),
+        (
+            r#"{"base-person-label":"ask","base-address-label":"deny"}"#,
+            Denial::Policy,
+        ),
+    ] {
+        assert_eq!(
+            Engine::new(policy).unwrap().process(&wire).err(),
+            Some(denial)
+        );
+    }
+}

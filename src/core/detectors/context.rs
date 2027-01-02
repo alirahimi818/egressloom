@@ -9,7 +9,7 @@ use std::ops::Range;
 pub(super) enum Context {
     Plate(Regex),
     Person(Regex),
-    Address(Regex),
+    Address { continuation: Regex, prose: Regex },
 }
 
 impl Context {
@@ -29,7 +29,12 @@ impl Context {
         }
         let context = match (mode.as_str(), spec["entity"].as_str()) {
             (Some("person"), Some("full-name")) => person::pattern().map(Self::Person),
-            (Some("address"), Some("full-address")) => address::pattern().map(Self::Address),
+            (Some("address"), Some("full-address")) => {
+                address::patterns().map(|(continuation, prose)| Self::Address {
+                    continuation,
+                    prose,
+                })
+            }
             _ => return Err(Denial::Configuration),
         };
         context.map(Some).map_err(|_| Denial::Configuration)
@@ -48,7 +53,17 @@ impl Context {
                 spans.sort_unstable_by_key(|s| s.start);
                 spans.dedup();
             }
-            Self::Address(pattern) => {
+            Self::Address {
+                continuation,
+                prose,
+            } => {
+                spans.extend(
+                    prose
+                        .captures_iter(text)
+                        .map(|c| c.name("value").unwrap().range()),
+                );
+                spans.sort_unstable_by_key(|s| s.start);
+                spans.dedup();
                 for span in spans {
                     let mut tail = &text[span.end..];
                     for _ in 0..3 {
@@ -60,7 +75,7 @@ impl Context {
                             break;
                         };
                         let line = next.split(['\r', '\n']).next().unwrap();
-                        if !pattern.is_match(line) {
+                        if !continuation.is_match(line) {
                             break;
                         }
                         span.end = text.len() - next.len() + line.trim_end().len();
