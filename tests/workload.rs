@@ -75,3 +75,61 @@ fn long_input_checks_both_ends_and_middle() {
         assert_eq!(rule.scan(&text).unwrap().spans.len(), 3);
     }
 }
+
+/// Measure one in-process request at a time; exclude process startup and network.
+#[test]
+#[cfg(not(debug_assertions))]
+fn full_engine_latency() {
+    use egressloom::{
+        decode,
+        offline::{Engine, DEFAULT_POLICY},
+    };
+    use std::hint::black_box;
+
+    fn sample(mut run: impl FnMut()) -> (u128, u128) {
+        for _ in 0..5 {
+            run();
+        }
+        let mut us = [0; 100];
+        for elapsed in &mut us {
+            let start = Instant::now();
+            run();
+            *elapsed = start.elapsed().as_micros();
+        }
+        us.sort_unstable();
+        (us[49], us[94])
+    }
+
+    let start = Instant::now();
+    let engine = Engine::new(DEFAULT_POLICY).unwrap();
+    println!("engine initialization: {} µs", start.elapsed().as_micros());
+    for bytes in [4096, 32768] {
+        let payload = |padding: &str| {
+            let text = format!(
+                "Callback for Mia McDemo.\n{padding}\nreply: zoë@example.invalid\nAnschrift: Demo 8\n12-345 Łódź"
+            );
+            serde_json::json!({"input": text}).to_string()
+        };
+        let spare = bytes - payload("").len();
+        let line = "INFO Übersicht: synthetic check complete\n";
+        let encoded = payload(line).len() - payload("").len();
+        let input = payload(&(line.repeat(spare / encoded) + &" ".repeat(spare % encoded)));
+        assert_eq!(input.len(), bytes);
+        let (doc, _) = engine.process(&input).unwrap();
+        let body = doc.into_value();
+        let masked = body["input"].as_str().unwrap();
+        assert_eq!(masked.matches("[EL_").count(), 3);
+        for original in ["McDemo", "zoë", "Łódź"] {
+            assert!(!masked.contains(original));
+        }
+        let baseline = sample(|| {
+            let body = decode::parse(black_box(&input)).unwrap();
+            black_box(serde_json::to_vec(&body).unwrap());
+        });
+        let full = sample(|| {
+            let (doc, _vault) = engine.process(black_box(&input)).unwrap();
+            black_box(serde_json::to_vec(&doc.into_value()).unwrap());
+        });
+        println!("{bytes} bytes p50/p95 µs: JSON only {baseline:?}, full inspection {full:?}");
+    }
+}

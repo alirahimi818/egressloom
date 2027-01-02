@@ -65,3 +65,15 @@ split requests and bytewise restoration.
 These are developer regression cases, not independent holdouts. Templates
 repeat across seeds and a postal format does not establish a person's country.
 The panel reports its own small pack fixtures, not the generated test count.
+
+## Full inspection timing
+
+Run `make bench` on an idle host. The release workload compares strict JSON
+decode and serialization against the same operations with all default offline
+rules, policy and token creation. Each input is measured 100 times after five
+warmups per path. The reported p50 and p95 use nearest ranks in microseconds.
+Engine initialization is timed separately. The inputs are exactly 4 KiB and
+32 KiB of serialized UTF-8; these are byte counts, not model token counts.
+The benchmark checks the output before timing. It excludes process startup,
+client transport, display restoration and model inference. Do not compare
+results from different machines or treat them as a live latency guarantee.
