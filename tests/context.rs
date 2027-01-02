@@ -145,3 +145,25 @@ fn mixed_case_plate_requires_an_explicit_field_and_only_masks_the_value() {
     );
     assert!(deny.process(r#"{"input":"template: b-ab 987"}"#).is_ok());
 }
+
+#[test]
+fn callback_names_and_city_state_zip_keep_neighboring_fields() {
+    let person = detector("base/base-person-label.json");
+    let address = detector("base/base-address-label.json");
+    for cue in ["Callback for", "Rückruf für"] {
+        let text = format!("{cue} Aline McTest at noon.");
+        let matches = person.scan(&text).unwrap().spans;
+        assert_eq!(matches.len(), 1);
+        assert_eq!(&text[matches[0].clone()], "Aline McTest");
+    }
+    for city in ["Sample Bay, NY 10001", "St. Example, OR 97000-1234"] {
+        let text = format!("Home address: 55 Example Road\n{city}\nBuild: 12345");
+        let matches = address.scan(&text).unwrap().spans;
+        assert_eq!(matches.len(), 1);
+        assert_eq!(
+            &text[matches[0].clone()],
+            format!("55 Example Road\n{city}")
+        );
+        assert!(address.scan(city).unwrap().spans.is_empty());
+    }
+}
