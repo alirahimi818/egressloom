@@ -9,6 +9,26 @@ fn prose_requires_a_cue_and_preserves_surrounding_text() {
     let engine = Engine::new(DEFAULT_POLICY).unwrap();
     let token = regex::Regex::new(r"\[EL_[0-9a-f]{32}\]").unwrap();
     for (cue, value, tail) in [
+        ("Could ", "Ana van Berg", " review this?"),
+        ("For billing, we spoke with Dr. ", "Noah Example", "."),
+        ("Für den Versand ist ", "Eva Nord", " zuständig."),
+        ("Kind regards,\r\n  ", "Lisa Example", "\r\nEngineering"),
+        ("Viele Grüße, ", "Nora Test", "."),
+        ("Signed off by ", "Robin Example", " last week."),
+        ("My name is ", "Quality Assurance", "."),
+        ("Geprüft von Frau ", "Interne Revision", "."),
+        (
+            "Forward the letter to ",
+            "13 Test Lane, Sample Bay",
+            " today.",
+        ),
+        (
+            "Der Brief soll an ",
+            "Am grünen Markt 8, 12345 Neustadt",
+            " gehen.",
+        ),
+        ("Wir treffen uns in der ", "Neuen Straße 4", " um neun."),
+        ("Our office is at ", "72 Spring Road", "."),
         ("Reviewed by ", "Élodie von Nord", " yesterday."),
         ("Geprüft von ", "Jörg Müller-Test", "; Status: offen"),
         ("Our colleague is ", "Ana O’Demo", "."),
@@ -76,6 +96,14 @@ fn prose_requires_a_cue_and_preserves_surrounding_text() {
     for text in [
         "Case #84001: Reviewed by Technical Support.",
         "Approved by the team.",
+        "Signed off by Quality Assurance.",
+        "Geprüft von Interne Revision.",
+        "Could Customer Support help us?",
+        "Can North Station open earlier?",
+        "Viele Grüße aus Köln!",
+        "Best regards,\n\nNot A Signature",
+        "Wir treffen uns am Bahnhof um acht.",
+        "Please forward the package to 8 teams.",
         "Meet at 8 tomorrow.",
         "Ship to 42 pending orders",
         "Ship to 5 River Roadmap teams.",

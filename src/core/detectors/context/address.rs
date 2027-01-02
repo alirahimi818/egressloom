@@ -16,13 +16,17 @@ pub(super) fn patterns() -> Result<(Regex, Regex), regex::Error> {
 
     // Require both a delivery/location cue and a street shape. Keep punctuation,
     // instructions and task identifiers outside the replacement.
-    let cue = r"(?i:\b(?:ship to|deliver to|send the parcel to|the parcel goes to|meet at|i live at|lieferung an|das paket geht an|treffpunkt ist|ich wohne in|bitte liefern an))";
+    let cue = r"(?i:\b(?:ship to|deliver to|(?:send|forward|ship) (?:it|the (?:parcel|package|letter))(?: over)? to|the (?:parcel|package|letter) goes to|meet at|(?:the|our) office is at|i live at|lieferung an|(?:das paket|der brief|der umschlag) (?:geht|soll) an|(?:senden|schicken) sie (?:das paket|den brief) an|treffpunkt ist|wir treffen uns (?:am|in der)|ich wohne in|bitte liefern an))";
     let name = r"\p{Lu}[\p{L}\p{M}'’-]*";
     let number = r"[0-9]{1,5}[A-Za-z]?(?:[-/][0-9]{1,5}[A-Za-z]?)?";
     let suffix = r"(?i:street|road|avenue|drive|lane|crescent|way|court|boulevard|place|square|st|rd|ave|dr|ln|blvd)";
     let english = format!(r"{number}{gap}(?:{name}{gap})+{suffix}");
     let german = format!(
         r"(?:{name}{gap})*{name}(?:{gap})?(?i:straße|strasse|str\.?|weg|allee|gasse|platz|ring){gap}{number}"
+    );
+    // Prepositional street names need not have a conventional street suffix.
+    let named = format!(
+        r"(?:Am|Im|An{gap}der|Auf{gap}dem|In{gap}der){gap}(?:\p{{Ll}}+{gap})?(?:{name}{gap})+{number}"
     );
     let locality = format!(r"{name}(?:{gap}{name})*");
     // A final dot belongs to the sentence unless a locality follows it.
@@ -32,7 +36,7 @@ pub(super) fn patterns() -> Result<(Regex, Regex), regex::Error> {
         format!(r",{gap}(?:{before}{gap})?{locality}(?:{gap}{district}|,{gap}{us}|{gap}{uk})?");
     let tail = format!(r"\.?(?:{inline_unit})?(?:{city_tail})?");
     let prose = Regex::new(&format!(
-        r"{cue}{gap}(?P<value>(?:{english}|{german})\b{tail})\b"
+        r"{cue}{gap}(?P<value>(?:{english}|{german}|{named})\b{tail})\b"
     ))?;
     Ok((continuation, prose))
 }
