@@ -24,6 +24,34 @@ fn prose_requires_a_cue_and_preserves_surrounding_text() {
             " before noon.",
         ),
         ("Deliver to ", "18 Demo Road, Test Bay, CA 92222-0123", "."),
+        (
+            "Ship to ",
+            "27 Meadow Rd., Apt 12B, East Bay, CA 90001",
+            " by noon.",
+        ),
+        ("Deliver to ", "8 Copper St, Suite 5", "."),
+        (
+            "Lieferung an ",
+            "Testweg 4, Wohnung 7, 12345 Neustadt",
+            " am Mittwoch.",
+        ),
+        ("Ship to ", "13 Green Rd., East Bay, CA 90001", "."),
+        ("I live at ", "22 Spring St", ". Call first."),
+        (
+            "Lieferung an ",
+            "Teststr. 14, 60311 Frankfurt am Main",
+            " bis morgen.",
+        ),
+        (
+            "Das Paket geht an ",
+            "Neue Str. 4, 12345 Neustadt an der Aue",
+            " am Montag.",
+        ),
+        (
+            "Bitte liefern an ",
+            "Uferweg 5, 12345 Bad Test",
+            " am Freitag.",
+        ),
         ("Meet at ", "6 Example Court, London SW1A 1AA", " at 4."),
         (
             "Ship to ",
@@ -50,6 +78,8 @@ fn prose_requires_a_cue_and_preserves_surrounding_text() {
         "Approved by the team.",
         "Meet at 8 tomorrow.",
         "Ship to 42 pending orders",
+        "Ship to 5 River Roadmap teams.",
+        "Meet at 9 North Station.",
         "Lieferung an Paketstation 77",
         "Build 42: West Sample Drive",
         "Treffpunkt ist um 8 Uhr.",

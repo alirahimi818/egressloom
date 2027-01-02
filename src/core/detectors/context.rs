@@ -57,11 +57,7 @@ impl Context {
                 continuation,
                 prose,
             } => {
-                spans.extend(
-                    prose
-                        .captures_iter(text)
-                        .map(|c| c.name("value").unwrap().range()),
-                );
+                spans.extend(prose.captures_iter(text).map(address::value_range));
                 spans.sort_unstable_by_key(|s| s.start);
                 spans.dedup();
                 for span in spans {

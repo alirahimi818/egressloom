@@ -19,15 +19,46 @@ pub(super) fn patterns() -> Result<(Regex, Regex), regex::Error> {
     let cue = r"(?i:\b(?:ship to|deliver to|send the parcel to|the parcel goes to|meet at|i live at|lieferung an|das paket geht an|treffpunkt ist|ich wohne in|bitte liefern an))";
     let name = r"\p{Lu}[\p{L}\p{M}'’-]*";
     let number = r"[0-9]{1,5}[A-Za-z]?(?:[-/][0-9]{1,5}[A-Za-z]?)?";
-    let suffix = r"(?i:street|road|avenue|drive|lane|crescent|way|court|boulevard|place|square)";
+    let suffix = r"(?i:street|road|avenue|drive|lane|crescent|way|court|boulevard|place|square|st|rd|ave|dr|ln|blvd)";
     let english = format!(r"{number}{gap}(?:{name}{gap})+{suffix}");
     let german = format!(
-        r"(?:{name}{gap})*{name}(?:{gap})?(?i:straße|strasse|weg|allee|gasse|platz|ring){gap}{number}"
+        r"(?:{name}{gap})*{name}(?:{gap})?(?i:straße|strasse|str\.?|weg|allee|gasse|platz|ring){gap}{number}"
     );
     let locality = format!(r"{name}(?:{gap}{name})*");
-    let tail = format!(r"(?:,{gap}(?:{before}{gap})?{locality}(?:,{gap}{us}|{gap}{uk})?)?");
+    // A final dot belongs to the sentence unless a locality follows it.
+    let district = format!(r"(?P<link>am|im|an{gap}der|auf{gap}der){gap}(?P<district>{locality})");
+    let inline_unit = format!(r",{gap}{unit}{gap}[\p{{L}}0-9-]+\b");
+    let city_tail =
+        format!(r",{gap}(?:{before}{gap})?{locality}(?:{gap}{district}|,{gap}{us}|{gap}{uk})?");
+    let tail = format!(r"\.?(?:{inline_unit})?(?:{city_tail})?");
     let prose = Regex::new(&format!(
-        r"{cue}{gap}(?P<value>(?:{english}|{german}){tail})\b"
+        r"{cue}{gap}(?P<value>(?:{english}|{german})\b{tail})\b"
     ))?;
     Ok((continuation, prose))
+}
+
+// A weekday after "am" is delivery timing, not part of a German locality.
+pub(super) fn value_range(captures: regex::Captures<'_>) -> std::ops::Range<usize> {
+    let value = captures.name("value").unwrap();
+    if let (Some(link), Some(district)) = (captures.name("link"), captures.name("district")) {
+        if link.as_str() == "am"
+            && matches!(
+                district.as_str().split_whitespace().next(),
+                Some(
+                    "Montag"
+                        | "Dienstag"
+                        | "Mittwoch"
+                        | "Donnerstag"
+                        | "Freitag"
+                        | "Samstag"
+                        | "Sonntag"
+                        | "Wochenende"
+                )
+            )
+        {
+            let street = &value.as_str()[..link.start() - value.start()];
+            return value.start()..value.start() + street.trim_end().len();
+        }
+    }
+    value.range()
 }
