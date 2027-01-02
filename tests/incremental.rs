@@ -132,3 +132,8 @@ fn edits_at_the_field_boundary_and_invalid_revisions_force_fresh_inspection() {
         assert_eq!(session.reused_fields(), 0);
     }
 }
+
+#[path = "generated/random.rs"]
+mod random;
+#[path = "incremental/revisions.rs"]
+mod revisions;

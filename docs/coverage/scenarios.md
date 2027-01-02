@@ -83,3 +83,14 @@ fields with one edit per revision. Both paths receive identical revisions,
 serialize the result, and discard each vault. This is a field reuse measurement,
 not an incremental chat or token-stream benchmark. The [equivalence tests](../../tests/incremental.rs)
 compare masked output after normalizing fresh tokens and verify restoration.
+
+The [revision matrix](../../tests/incremental/revisions.rs) exercises 24 edits
+per language profile, including reordering, duplication, deletion, changes
+around the 64-byte reuse threshold and conflicting ask/deny decisions.
+It uses a fresh seed by default. To replay a failure, copy the hexadecimal
+seed from the test output:
+
+    EL_SEED=11 cargo test --locked --test incremental multilingual_edits -- --nocapture
+
+The reference is the full engine with the same rules. Equivalence is not
+evidence that those rules detect every sensitive value.
