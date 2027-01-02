@@ -9,6 +9,7 @@ repository = "https://github.com/alirahimi818/egressloom"
 description = "Offline synthetic coverage laboratory for AI data protection"
 
 [dependencies]
+aho-corasick = "1"
 regex = "1"
 serde_json = "1"
 serde = "1"

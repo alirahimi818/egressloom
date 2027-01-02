@@ -1,7 +1,7 @@
 use crate::{decode, detectors::PackDetector, Denial};
 
 pub const DEFAULT_POLICY: &str = r#"{"base-email":"mask","base-git-identity":"mask","base-secret-assignment":"mask","base-person-label":"mask","base-address-label":"mask","de-plate":"mask","finance-card":"mask","finance-iban":"mask","finance-iban-eu":"mask","automotive-vin":"mask"}"#;
-use super::catalog::PACKS;
+use super::{catalog::PACKS, terms::ProtectedTerms};
 
 #[derive(Clone, Copy)]
 pub(super) enum Rule {
@@ -12,12 +12,21 @@ pub(super) enum Rule {
     Allow,
 }
 
-pub(super) fn compile(config: &str) -> Result<Vec<(PackDetector, Rule)>, Denial> {
+pub(super) struct Compiled {
+    pub rules: Vec<(PackDetector, Rule)>,
+    pub terms: Option<ProtectedTerms>,
+}
+
+pub(super) fn compile(config: &str) -> Result<Compiled, Denial> {
     let mut settings = decode::parse(config).map_err(|_| Denial::Configuration)?;
     let choices = settings
         .as_object_mut()
         .filter(|v| !v.is_empty())
         .ok_or(Denial::Configuration)?;
+    let terms = choices
+        .remove("protected-terms")
+        .map(ProtectedTerms::compile)
+        .transpose()?;
     let mut rules = Vec::new();
     for pack in PACKS.iter().filter(|p| p.offline) {
         let spec = decode::parse(pack.source).map_err(|_| Denial::Configuration)?;
@@ -41,5 +50,5 @@ pub(super) fn compile(config: &str) -> Result<Vec<(PackDetector, Rule)>, Denial>
     if !choices.is_empty() {
         return Err(Denial::Configuration);
     }
-    Ok(rules)
+    Ok(Compiled { rules, terms })
 }

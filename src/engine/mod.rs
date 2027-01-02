@@ -5,6 +5,7 @@ mod incremental;
 pub mod offline;
 mod registry;
 mod schema;
+mod terms;
 /// Only constructed after the complete document passes inspection.
 /// The caller still owns destination and transport policy.
 pub struct ReleasedDocument(serde_json::Value);

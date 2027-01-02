@@ -104,6 +104,8 @@ fn full_engine_latency() {
     let start = Instant::now();
     let engine = Engine::new(DEFAULT_POLICY).unwrap();
     println!("engine initialization: {} µs", start.elapsed().as_micros());
+    let terms: Vec<_> = (0..1000).map(|i| format!("reserved-{i:04}")).collect();
+    let layered = Engine::new(&serde_json::json!({"protected-terms":terms}).to_string()).unwrap();
     for bytes in [4096, 32768] {
         let payload = |padding: &str| {
             let text = format!(
@@ -131,7 +133,11 @@ fn full_engine_latency() {
             let (doc, _vault) = engine.process(black_box(&input)).unwrap();
             black_box(serde_json::to_vec(&doc.into_value()).unwrap());
         });
-        println!("{bytes} bytes p50/p95 µs: JSON only {baseline:?}, full inspection {full:?}");
+        let guarded = sample(|| {
+            let (doc, _vault) = layered.process(black_box(&input)).unwrap();
+            black_box(serde_json::to_vec(&doc.into_value()).unwrap());
+        });
+        println!("{bytes} bytes p50/p95 µs: JSON only {baseline:?}, full inspection {full:?}, plus 1000 protected terms {guarded:?}");
     }
 }
 

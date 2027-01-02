@@ -38,6 +38,35 @@ Use a nonempty JSON object. The offline modules are base-email, base-git-identit
 
 One UTF-8 JSON request per invocation, 64 KiB maximum input and serialized output. Only the lab subset of Chat and Responses fields is accepted. No arbitrary tools, images, files or complete provider protocol. German IBAN candidates require DE (case insensitive) followed by 20 ASCII digits. The separate finance-iban-eu rule covers the other 26 EU country codes by their national letter/digit shapes. A German policy override does not change this rule. Standard four-character group boundaries accept a single Unicode space separator, tab or hyphen. Masking is independent of checksum validity; missing digits, extra digits and non-EU formats are outside these rules. Card candidates require 13–19 ASCII digits, compact or in selected space/hyphen groupings, and a nonzero Luhn sum divisible by ten. Mistyped numbers can pass through. VIN candidates require 17 characters with at least one letter and four final digits; this is a shape check only and can match unrelated IDs. Git attribution and credential assignment patterns mask matched text, not entire repositories. Multiline secrets, encoded data and unlabelled values can pass. Email candidates include Unicode letters, combining marks, internal apostrophes and punycode suffixes. This is not mailbox validation: quoted local parts, obfuscated addresses and emoji can be missed or only partly masked. German plate candidates use uppercase by default. Mixed case is also recognized after explicit fields such as `Kennzeichen:` or `plate=`. Unlabelled lowercase plates can pass through, and uppercase release IDs can resemble plates. Do not rely on this preview for personal data.
 
+### Protected terms: exact values from a trusted local policy
+
+For known identifiers, names or project codes, add a nonempty list of distinct
+strings to the existing policy. Keep this file private, outside source control.
+Use synthetic values in this preview. For example:
+
+```json
+{"protected-terms":["sample-project-41","Mira Example","example-ref-92"]}
+```
+
+Pass the file to `inspect --policy FILE` or `inspect-record --schema SCHEMA --policy FILE`.
+The engine compiles the list once per engine. It matches literal UTF-8 substrings
+including overlapping terms and matches across adjacent parts of a logical text.
+No regular expressions, case folding, Unicode normalization or decoding of
+arbitrary encodings are applied. Register variants explicitly. Separate fields
+and messages are not joined. Empty, whitespace-only and duplicate terms are
+configuration errors. The complete policy must fit in 64 KiB.
+
+A term is masked even if a pack allows it, a release ID is approved, or a
+model finds nothing. A stricter rule can still stop the entire request. Matches
+in structural identifiers block release. After masking, the engine rechecks
+logical text, decoded output strings and keys, and the serialized JSON. A match
+left over or newly formed (including in a token or a protocol constant) blocks
+the entire document. Avoid short, common terms that collide with ordinary text
+or JSON syntax. More than 65,536 term matches in one logical text fail closed.
+
+This check covers the offline engine's output, not traffic outside the engine,
+later transformations, unregistered variants or trusted local restoration.
+
 ## Restoration boundary
 
 The Rust library returns a new in-memory vault with each successful document. Keep it with that request only. Feed each trusted, non-executable display its own stream; never use this API for commands, tool arguments, URLs or untrusted consumers. Drop streams and the vault on completion, cancellation or error. Stored mapping values are zeroized on drop, not every copy of input or display text. No durable storage or cross-process recovery. The CLI discards the vault immediately; self-test exercises restoration internally.

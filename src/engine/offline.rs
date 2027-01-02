@@ -1,5 +1,5 @@
 //! Offline, synthetic-only policy. No runtime plug-ins, network, or persistence.
-use crate::{adapters, decode, detectors::PackDetector, policy, vault::Vault, Denial, Detector};
+use crate::{adapters, decode, policy, vault::Vault, Denial, Detector};
 
 pub use super::incremental::RecordSession;
 pub use super::registry::DEFAULT_POLICY;
@@ -9,16 +9,16 @@ pub use super::schema::RecordSchema;
 use super::ReleasedDocument;
 
 pub struct Engine {
-    rules: Vec<(PackDetector, Rule)>,
+    policy: registry::Compiled,
     required: Vec<(Box<dyn Detector + Send + Sync>, Rule)>,
 }
 
 impl Engine {
     /// Partial configs retain masking for all omitted packs.
     pub fn new(config: &str) -> Result<Self, Denial> {
-        let rules = registry::compile(config)?;
+        let policy = registry::compile(config)?;
         Ok(Self {
-            rules,
+            policy,
             required: Vec::new(),
         })
     }
@@ -40,6 +40,7 @@ impl Engine {
         model: impl Detector + Send + Sync + 'static,
     ) -> Result<Self, Denial> {
         let rule = self
+            .policy
             .rules
             .iter()
             .find(|(pack, _)| pack.is_person())
@@ -81,8 +82,11 @@ impl Engine {
             }
             let text = parts.concat();
             let mut scan = || {
-                let mut masks = Vec::new();
-                for (detector, rule) in &self.rules {
+                let mut masks = match &self.policy.terms {
+                    Some(terms) => terms.masks(&text, structural)?,
+                    None => Vec::new(),
+                };
+                for (detector, rule) in &self.policy.rules {
                     let hits = policy::checked_spans(detector, &text)?;
                     if hits.is_empty() {
                         continue;
@@ -131,7 +135,16 @@ impl Engine {
                 masks.clear();
                 masks.push(0..text.len());
             }
-            policy::rewrite(parts, &text, masks, |original| vault.issue(original))
+            let released = policy::rewrite(parts, &text, masks, |original| vault.issue(original))?;
+            if let Some(terms) = &self.policy.terms {
+                // Check logical text before re-encoding nested arguments or
+                // splitting it back into separate protocol content blocks.
+                match released.as_slice() {
+                    [one] => terms.verify(one)?,
+                    many => terms.verify(&many.concat())?,
+                }
+            }
+            Ok(released)
         };
         let output = match schema {
             None => adapters::transform(decoded, &mut |parts, structural| {
@@ -143,11 +156,16 @@ impl Engine {
                     .ok_or(Denial::Incomplete)
             })?,
         };
+        let serialized = output.to_string();
+        if let Some(terms) = &self.policy.terms {
+            terms.verify_document(&output)?;
+            terms.verify(&serialized)?;
+        }
         // Never publish partial results. A later hard denial wins over ask.
         if pending {
             return Err(Denial::ApprovalRequired);
         }
-        if output.to_string().len() > decode::MAX_BYTES {
+        if serialized.len() > decode::MAX_BYTES {
             return Err(Denial::Limit);
         }
         Ok((ReleasedDocument(output), vault))
