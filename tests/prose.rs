@@ -5,10 +5,26 @@ use egressloom::{
 use serde_json::json;
 
 #[test]
-fn prose_requires_a_cue_and_preserves_surrounding_text() {
+fn prose_preserves_surrounding_text() {
     let engine = Engine::new(DEFAULT_POLICY).unwrap();
     let token = regex::Regex::new(r"\[EL_[0-9a-f]{32}\]").unwrap();
     for (cue, value, tail) in [
+        (
+            "Moved near ",
+            "26B Cedar Road, Apt 5, West Hill, CA 92222",
+            " yesterday.",
+        ),
+        ("", "14 Elm Rd., London SW1A 1AA", "."),
+        (
+            "Vertrag: ",
+            "Am alten Markt 9, 12345 Neustadt",
+            " am Freitag.",
+        ),
+        ("Invoice for ", "18 Spring St., Apt 3B", "."),
+        ("", "15 Maple Road, Leeds", ": back entrance."),
+        ("Ort ", "Testweg 4, 12345 Neustadt", ": bitte klingeln."),
+        ("String 1, ", "Testweg 3, 12345 Bad Neustadt", "."),
+        ("Lieferung An ", "Testweg 6, 12345 Neustadt", "."),
         ("Could ", "Ana van Berg", " review this?"),
         ("For billing, we spoke with Dr. ", "Noah Example", "."),
         ("Für den Versand ist ", "Eva Nord", " zuständig."),
@@ -110,6 +126,11 @@ fn prose_requires_a_cue_and_preserves_surrounding_text() {
         "Meet at 9 North Station.",
         "Lieferung an Paketstation 77",
         "Build 42: West Sample Drive",
+        "Ticket #33 North Road, Status: pending",
+        "Spring 5, Release Candidate",
+        "Java String 1, Boolean 2",
+        "Near 27 River Avenue without a city",
+        "Auf dem Server 2, Status: aktiv",
         "Treffpunkt ist um 8 Uhr.",
     ] {
         let (doc, _) = engine.process(&json!({"input":text}).to_string()).unwrap();
@@ -121,7 +142,7 @@ fn prose_requires_a_cue_and_preserves_surrounding_text() {
 fn split_prose_enforces_policy_before_any_release() {
     let wire = json!({"messages":[{"role":"user","content":[
         {"type":"text","text":"Freigege"},
-        {"type":"text","text":"ben von Ana Demo.\nDeliver to 7 Example Ro"},
+        {"type":"text","text":"ben von Ana Demo.\n7 Example Ro"},
         {"type":"text","text":"ad, Test Bay."}
     ]}]})
     .to_string();

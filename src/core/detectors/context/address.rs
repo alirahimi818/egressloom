@@ -1,7 +1,13 @@
-//! Address continuations and narrowly cued street addresses in prose.
+//! Address continuations, prose cues and standalone postal shapes.
 use regex::Regex;
 
-pub(super) fn patterns() -> Result<(Regex, Regex), regex::Error> {
+pub(in crate::core::detectors) struct Patterns {
+    pub continuation: Regex,
+    prose: Regex,
+    postal: Regex,
+}
+
+pub(super) fn patterns() -> Result<Patterns, regex::Error> {
     let unit = r"(?i:unit|apt\.?|suite|floor|wohnung|etage|bâtiment|appartement|piso|interno)";
     let gap = r"[\p{Zs}\t]+";
     let city = r"\p{L}[\p{L}\p{M}.'’ -]*";
@@ -21,9 +27,10 @@ pub(super) fn patterns() -> Result<(Regex, Regex), regex::Error> {
     let number = r"[0-9]{1,5}[A-Za-z]?(?:[-/][0-9]{1,5}[A-Za-z]?)?";
     let suffix = r"(?i:street|road|avenue|drive|lane|crescent|way|court|boulevard|place|square|st|rd|ave|dr|ln|blvd)";
     let english = format!(r"{number}{gap}(?:{name}{gap})+{suffix}");
-    let german = format!(
-        r"(?:{name}{gap})*{name}(?:{gap})?(?i:straße|strasse|str\.?|weg|allee|gasse|platz|ring){gap}{number}"
+    let street = format!(
+        r"{name}(?:{gap})?(?i:straße|strasse|str\.?|weg|allee|gasse|platz|ring){gap}{number}"
     );
+    let german = format!(r"(?:{name}{gap})*{street}");
     // Prepositional street names need not have a conventional street suffix.
     let named = format!(
         r"(?:Am|Im|An{gap}der|Auf{gap}dem|In{gap}der){gap}(?:\p{{Ll}}+{gap})?(?:{name}{gap})+{number}"
@@ -32,17 +39,60 @@ pub(super) fn patterns() -> Result<(Regex, Regex), regex::Error> {
     // A final dot belongs to the sentence unless a locality follows it.
     let district = format!(r"(?P<link>am|im|an{gap}der|auf{gap}der){gap}(?P<district>{locality})");
     let inline_unit = format!(r",{gap}{unit}{gap}[\p{{L}}0-9-]+\b");
-    let city_tail =
-        format!(r",{gap}(?:{before}{gap})?{locality}(?:{gap}{district}|,{gap}{us}|{gap}{uk})?");
+    let place = format!(r"{locality}(?:{gap}{district}|,{gap}{us}|{gap}{uk})?");
+    let city_tail = format!(r",{gap}(?:{before}{gap})?{place}");
     let tail = format!(r"\.?(?:{inline_unit})?(?:{city_tail})?");
     let prose = Regex::new(&format!(
         r"{cue}{gap}(?P<value>(?:{english}|{german}|{named})\b{tail})\b"
     ))?;
-    Ok((continuation, prose))
+    // Without a cue, require a locality or an explicit unit. Number-last forms also need a
+    // postcode: technical text like "String 1, Boolean" resembles a street.
+    let separator = format!(r"\b\.?(?:{inline_unit})?,{gap}");
+    let postal = Regex::new(&format!(
+        r"\b(?P<value>(?:{english}{separator}(?:{before}{gap})?|(?:{street}|{named}){separator}{before}{gap})(?:{unit}{gap}[\p{{L}}0-9-]+\b|{place}))\b"
+    ))?;
+    Ok(Patterns {
+        continuation,
+        prose,
+        postal,
+    })
+}
+
+impl Patterns {
+    pub fn extend(&self, text: &str, spans: &mut Vec<std::ops::Range<usize>>) {
+        let start = spans.len();
+        spans.extend(self.prose.captures_iter(text).map(value_range));
+        if !text.contains(',') {
+            return;
+        }
+        // A title-cased cue can itself look like part of a German street.
+        // Prefer the narrower cued match when both cover the same address.
+        let end = spans.len();
+        let mut next = start;
+        for captures in self.postal.captures_iter(text) {
+            let span = value_range(captures);
+            while next < end && spans[next].end <= span.start {
+                next += 1;
+            }
+            if next < end && spans[next].start < span.end && spans[next].end >= span.end {
+                continue;
+            }
+            // Do not discard a real address just because a colon follows it.
+            let field = text[span.clone()].rsplit_once(',').unwrap().1.trim();
+            if matches!(field, "Status" | "Priority" | "Build" | "Version")
+                && text[span.end..]
+                    .trim_start_matches([' ', '\t'])
+                    .starts_with([':', '='])
+            {
+                continue;
+            }
+            spans.push(span);
+        }
+    }
 }
 
 // A weekday after "am" is delivery timing, not part of a German locality.
-pub(super) fn value_range(captures: regex::Captures<'_>) -> std::ops::Range<usize> {
+fn value_range(captures: regex::Captures<'_>) -> std::ops::Range<usize> {
     let value = captures.name("value").unwrap();
     if let (Some(link), Some(district)) = (captures.name("link"), captures.name("district")) {
         if link.as_str() == "am"
