@@ -77,3 +77,9 @@ Engine initialization is timed separately. The inputs are exactly 4 KiB and
 The benchmark checks the output before timing. It excludes process startup,
 client transport, display restoration and model inference. Do not compare
 results from different machines or treat them as a live latency guarantee.
+
+The same benchmark also compares full and incremental inspection of 64 record
+fields with one edit per revision. Both paths receive identical revisions,
+serialize the result, and discard each vault. This is a field reuse measurement,
+not an incremental chat or token-stream benchmark. The [equivalence tests](../../tests/incremental.rs)
+compare masked output after normalizing fresh tokens and verify restoration.

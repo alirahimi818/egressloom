@@ -1,6 +1,7 @@
 //! Offline, synthetic-only policy. No runtime plug-ins, network, or persistence.
 use crate::{adapters, decode, detectors::PackDetector, policy, vault::Vault, Denial, Detector};
 
+pub use super::incremental::RecordSession;
 pub use super::registry::DEFAULT_POLICY;
 use super::registry::{self, Rule};
 use super::schema::Field;
@@ -34,7 +35,7 @@ impl Engine {
 
     /// The caller must drop this request's vault on completion or cancellation.
     pub fn process(&self, input: &str) -> Result<(ReleasedDocument, Vault), Denial> {
-        self.inspect(input, None)
+        self.inspect(input, None, None)
     }
 
     /// Inspect a record against a separately supplied, trusted schema.
@@ -43,13 +44,14 @@ impl Engine {
         input: &str,
         schema: &RecordSchema,
     ) -> Result<(ReleasedDocument, Vault), Denial> {
-        self.inspect(input, Some(schema))
+        self.inspect(input, Some(schema), None)
     }
 
-    fn inspect(
+    pub(super) fn inspect(
         &self,
         input: &str,
         schema: Option<&RecordSchema>,
+        mut cache: Option<&mut super::incremental::Cache>,
     ) -> Result<(ReleasedDocument, Vault), Denial> {
         let decoded = decode::parse(input)?;
         let mut vault = Vault::new();
@@ -61,20 +63,29 @@ impl Engine {
                 _ => (),
             }
             let text = parts.concat();
-            let mut masks = Vec::new();
-            for (detector, rule) in &self.rules {
-                let hits = policy::checked_spans(detector, &text)?;
-                if hits.is_empty() {
-                    continue;
+            let mut scan = || {
+                let mut masks = Vec::new();
+                for (detector, rule) in &self.rules {
+                    let hits = policy::checked_spans(detector, &text)?;
+                    if hits.is_empty() {
+                        continue;
+                    }
+                    match rule {
+                        Rule::Deny => return Err(Denial::Policy),
+                        Rule::Ask => pending = true,
+                        Rule::Mask if structural => return Err(Denial::Policy),
+                        Rule::Mask => masks.extend(hits),
+                        Rule::Allow => (),
+                    }
                 }
-                match rule {
-                    Rule::Deny => return Err(Denial::Policy),
-                    Rule::Ask => pending = true,
-                    Rule::Mask if structural => return Err(Denial::Policy),
-                    Rule::Mask => masks.extend(hits),
-                    Rule::Allow => (),
-                }
-            }
+                Ok(masks)
+            };
+            // Only successful records are committed. Ask and deny can never
+            // become cache hits. Schema and required detectors run on every edit.
+            let mut masks = match cache.as_deref_mut() {
+                Some(cache) => cache.scan(&text, scan)?,
+                None => scan()?,
+            };
             for detector in &self.required {
                 let hits = policy::checked_spans(detector.as_ref(), &text)?;
                 if structural && !hits.is_empty() {

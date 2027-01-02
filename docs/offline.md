@@ -62,3 +62,24 @@ The bundled example masks the entire family name, street and city regardless of 
 In ordinary inspect mode or a scan field, an explicit form label can mask a value even when there is no structured record. For example, `Full name: Alex Example | Anschrift: Testweg 8` retains both labels and the pipe but replaces each value with a separate token. Labels can mix languages. The two packs are independently configurable.
 
 Labels match at line starts or after a semicolon or pipe. The name pack also recognizes limited English and German cues such as "Please contact", "Callback for", "Rückruf für" or "Mein Name ist" followed by at least two capitalized name words. Titles stay outside the mask; middle initials and particles such as "van der" or "de la" can join the words. After a bare contact instruction, a narrow set of exact department phrases such as “Technical Support” and “Help Desk” is ignored. This exception does not apply to explicit name fields, titles or self-identification. Other team names can still match, and a person whose name coincides with a department can be missed in prose. A labelled address can include up to three consecutive unit or postcode/locality lines. Recognized shapes include numeric, Polish, Portuguese, Dutch, spaced three-plus-two digit codes and selected UK codes after the city. A continuation like `Sample Bay, NY 10001` or the same shape with a ZIP+4 suffix is also included. These are shape checks, not postal validation. Other values stop at the next separator or line break. Unmarked names and unrecognized continuation lines can still remain visible. Conversely, trailing prose within the same field can be masked. For known layouts use a trusted schema rather than relying on these heuristics.
+
+## Incremental record inspection (Rust only)
+
+For repeated edits to one trusted record, call `engine.record_session(&schema)?`
+once, then `session.process(&wire)?` for each complete revision. Use a separate
+session per document and user. Drop it on close or call `session.clear()` to
+discard findings immediately. The CLI and ordinary `process_record` do not
+retain this state. Chat requests and streaming output never use it.
+
+The session borrows a fixed engine and schema. It validates the whole document
+on every edit, rescans changed fields in full, reruns required detectors and
+issues tokens from a new vault every time. Only built-in mask offsets from the
+last successful revision can be reused. Cache keys are session-salted SHA-256
+digests of complete decoded fields. No input strings, tokens or vaults are
+stored in the cache. Treat fingerprints and offsets as sensitive metadata.
+
+At most 128 distinct fields of at least 64 bytes and at most 64 mask ranges
+per field are retained per revision. Other fields take the full scan path.
+An error clears the session cache. After 60 seconds idle, entries are discarded
+on the next call, not by a background timer. `reused_fields()` reports hits
+for the last successful call and resets to zero on error or clear.

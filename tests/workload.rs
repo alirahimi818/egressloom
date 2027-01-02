@@ -76,6 +76,21 @@ fn long_input_checks_both_ends_and_middle() {
     }
 }
 
+#[cfg(not(debug_assertions))]
+fn sample(mut run: impl FnMut()) -> (u128, u128) {
+    for _ in 0..5 {
+        run();
+    }
+    let mut us = [0; 100];
+    for elapsed in &mut us {
+        let start = Instant::now();
+        run();
+        *elapsed = start.elapsed().as_micros();
+    }
+    us.sort_unstable();
+    (us[49], us[94])
+}
+
 /// Measure one in-process request at a time; exclude process startup and network.
 #[test]
 #[cfg(not(debug_assertions))]
@@ -85,20 +100,6 @@ fn full_engine_latency() {
         offline::{Engine, DEFAULT_POLICY},
     };
     use std::hint::black_box;
-
-    fn sample(mut run: impl FnMut()) -> (u128, u128) {
-        for _ in 0..5 {
-            run();
-        }
-        let mut us = [0; 100];
-        for elapsed in &mut us {
-            let start = Instant::now();
-            run();
-            *elapsed = start.elapsed().as_micros();
-        }
-        us.sort_unstable();
-        (us[49], us[94])
-    }
 
     let start = Instant::now();
     let engine = Engine::new(DEFAULT_POLICY).unwrap();
@@ -132,4 +133,36 @@ fn full_engine_latency() {
         });
         println!("{bytes} bytes p50/p95 µs: JSON only {baseline:?}, full inspection {full:?}");
     }
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+fn successive_record_edits() {
+    use egressloom::offline::{Engine, RecordSchema, DEFAULT_POLICY};
+    let engine = Engine::new(DEFAULT_POLICY).unwrap();
+    let schema = RecordSchema::new(r#"{"rows":["scan"]}"#).unwrap();
+    let mut session = engine.record_session(&schema).unwrap();
+    let mut rows: Vec<_> = (0..64)
+        .map(|i| format!("{} row {i}: zoë@example.invalid", "test ".repeat(90)))
+        .collect();
+    let inputs: Vec<_> = (0..105)
+        .map(|i| {
+            rows[i % 64] = format!("{} edit {i}: qa@example.invalid", "test ".repeat(90));
+            serde_json::json!({"rows":rows}).to_string()
+        })
+        .collect();
+    let mut full_inputs = inputs.iter();
+    let full = sample(|| {
+        let (doc, _vault) = engine
+            .process_record(full_inputs.next().unwrap(), &schema)
+            .unwrap();
+        std::hint::black_box(serde_json::to_vec(&doc.into_value()).unwrap());
+    });
+    let mut edits = inputs.iter();
+    let warm = sample(|| {
+        let (doc, _vault) = session.process(edits.next().unwrap()).unwrap();
+        std::hint::black_box(serde_json::to_vec(&doc.into_value()).unwrap());
+    });
+    assert_eq!(session.reused_fields(), 63);
+    println!("64 fields, 1 edit p50/p95 µs: full {full:?}, incremental {warm:?}");
 }
