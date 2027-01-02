@@ -167,3 +167,37 @@ fn callback_names_and_city_state_zip_keep_neighboring_fields() {
         assert!(address.scan(city).unwrap().spans.is_empty());
     }
 }
+
+#[test]
+fn department_exception_is_limited_to_bare_contact_instructions() {
+    let person = detector("base/base-person-label.json");
+    for text in [
+        "Please contact Technical Support.",
+        "Bitte kontaktieren Sie Customer\u{a0}Support.",
+        "Contact Help Desk today.",
+        "Contact Human Resources.",
+    ] {
+        assert!(person.scan(text).unwrap().spans.is_empty());
+    }
+    for (text, expected) in [
+        ("My name is Technical Support.", "Technical Support"),
+        ("Full name: Customer Support", "Customer Support"),
+        ("Contact Dr. Customer Support.", "Customer Support"),
+        (
+            "Contact Technical Support Smith.",
+            "Technical Support Smith",
+        ),
+        ("Contact Help Desk; contact Alex Example.", "Alex Example"),
+        (
+            "Full name: Contact Customer Support",
+            "Contact Customer Support",
+        ),
+    ] {
+        let spans = person.scan(text).unwrap().spans;
+        assert_eq!(spans.len(), 1);
+        assert_eq!(&text[spans[0].clone()], expected);
+    }
+    let deny = Engine::new(r#"{"base-person-label":"deny","base-email":"deny"}"#).unwrap();
+    let wire = json!({"input":"Please contact Technical Support: help@example.invalid"});
+    assert_eq!(deny.process(&wire.to_string()).err(), Some(Denial::Policy));
+}
