@@ -8,7 +8,7 @@ use std::ops::Range;
 
 pub(super) enum Context {
     Plate(Regex),
-    Person([Regex; 2]),
+    Person(person::Patterns),
     Address(address::Patterns),
 }
 
@@ -44,16 +44,7 @@ impl Context {
                         .map(|c| c.name("value").unwrap().range()),
                 );
             }
-            Self::Person(patterns) => {
-                for pattern in patterns {
-                    spans.extend(
-                        pattern
-                            .captures_iter(text)
-                            .filter(|c| !person::is_department(c))
-                            .map(|c| c.name("value").unwrap().range()),
-                    );
-                }
-            }
+            Self::Person(patterns) => patterns.extend(text, spans),
             Self::Address(patterns) => patterns.extend(text, spans),
         }
         spans.sort_unstable_by_key(|s| s.start);

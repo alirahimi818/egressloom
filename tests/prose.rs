@@ -28,6 +28,16 @@ fn prose_preserves_surrounding_text() {
         ("Ort ", "Testweg 4, 12345 Neustadt", ": bitte klingeln."),
         ("String 1, ", "Testweg 3, 12345 Bad Neustadt", "."),
         ("Lieferung An ", "Testweg 6, 12345 Neustadt", "."),
+        ("", "Anne-Marie O’Test", " replied yesterday."),
+        ("Dr. ", "Émile von West", " confirmed the booking."),
+        ("The new hire, ", "Elisa Nord", ", starts today."),
+        ("Hallo, ich bin ", "Jana Berg", " aus dem Einkauf."),
+        ("", "Peter L. Beispiel", " ruft am Freitag an."),
+        ("Frau ", "Anna Test", " hat angerufen."),
+        ("My manager, please contact ", "Lena Beispiel", "."),
+        ("This is ", "Jane Winter", " from billing."),
+        ("", "Emma Klein", " hat gerade angerufen."),
+        ("", "Alex Hill", " sent a note."),
         ("Could ", "Ana van Berg", " review this?"),
         ("For billing, we spoke with Dr. ", "Noah Example", "."),
         ("Für den Versand ist ", "Eva Nord", " zuständig."),
@@ -114,6 +124,17 @@ fn prose_preserves_surrounding_text() {
     }
     for text in [
         "Case #84001: Reviewed by Technical Support.",
+        "Release Notes arrived yesterday.",
+        "Project Blue arrived on time.",
+        "The client, Demo Corp, is moving.",
+        "This is Example Software.",
+        "Unsere Plattform meldet sich automatisch.",
+        "The System replied with an error.",
+        "Technical Support called back.",
+        "Interne Revision antwortete gestern.",
+        "Ich bin im Büro.",
+        "I'm Not Sure.",
+        "The new product, North Star, launches tomorrow.",
         "Approved by the team.",
         "Signed off by Quality Assurance.",
         "Geprüft von Interne Revision.",
@@ -159,6 +180,23 @@ fn split_prose_enforces_policy_before_any_release() {
         assert_eq!(
             Engine::new(policy).unwrap().process(&wire).err(),
             Some(denial)
+        );
+    }
+}
+
+#[test]
+fn subject_names_block_release_across_split_content() {
+    let wire = json!({"messages":[{"role":"user","content":[
+        {"type":"text","text":"Ana von "},
+        {"type":"text","text":"Nord rep"},
+        {"type":"text","text":"lied yesterday."}
+    ]}]})
+    .to_string();
+    for (mode, reason) in [("ask", Denial::ApprovalRequired), ("deny", Denial::Policy)] {
+        let policy = json!({"base-person-label":mode}).to_string();
+        assert_eq!(
+            Engine::new(&policy).unwrap().process(&wire).err(),
+            Some(reason)
         );
     }
 }
